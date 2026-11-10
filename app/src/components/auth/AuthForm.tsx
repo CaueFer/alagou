@@ -3,6 +3,7 @@ import { Loader2 } from "lucide-react";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { GOOGLE_CLIENT_ID } from "@/lib/constants";
 import { SegmentedControl, type SegmentedOption } from "@/components/ui/segmented-control";
 import type { AuthCredentials } from "@/types/user";
 
@@ -81,9 +82,13 @@ export function AuthForm({ onLogin, onRegister, onGoogleCredential, pending, err
         </Button>
       </form>
 
-      <p className="text-center text-sm text-muted-foreground">ou</p>
+      {GOOGLE_CLIENT_ID ? (
+        <>
+          <p className="text-center text-sm text-muted-foreground">ou</p>
 
-      <GoogleSignInButton onCredential={handleGoogleCredential} disabled={pending} />
+          <GoogleSignInButton onCredential={handleGoogleCredential} disabled={pending} />
+        </>
+      ) : null}
     </div>
   );
 }
