@@ -126,6 +126,69 @@ jobs:
         if: env.SONAR_TOKEN != ''
         uses: SonarSource/sonarqube-scan-action@v8.4.1
 
+  # README coverage badges are shields.io endpoint JSON files kept on the orphan `badges` branch,
+  # so they update on every push to main with no external service or secret.
+  coverage-badges:
+    name: Coverage badges
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    steps:
+      - name: Download backend analysis inputs
+        uses: actions/download-artifact@v8
+        with:
+          name: backend-analysis
+          path: backend
+
+      - name: Download frontend analysis inputs
+        uses: actions/download-artifact@v8
+        with:
+          name: frontend-analysis
+          path: frontend
+
+      - name: Build badge files
+        run: |
+          mkdir -p out
+          python3 - <<'EOF'
+          import json, xml.etree.ElementTree as ET
+
+          def color(pct):
+              for limit, name in ((95, "brightgreen"), (90, "green"), (75, "yellow"), (50, "orange")):
+                  if pct >= limit:
+                      return name
+              return "red"
+
+          def badge(path, label, pct):
+              with open(path, "w") as f:
+                  json.dump({"schemaVersion": 1, "label": label, "message": f"{pct:.1f}%", "color": color(pct)}, f)
+
+          root = ET.parse("backend/site/jacoco/jacoco.xml").getroot()
+          line = next(c for c in root.findall("counter") if c.get("type") == "LINE")
+          missed, covered = int(line.get("missed")), int(line.get("covered"))
+          badge("out/backend-coverage.json", "backend coverage", 100 * covered / (missed + covered))
+
+          found = hit = 0
+          for row in open("frontend/lcov.info"):
+              if row.startswith("LF:"):
+                  found += int(row[3:])
+              elif row.startswith("LH:"):
+                  hit += int(row[3:])
+          badge("out/frontend-coverage.json", "frontend coverage", 100 * hit / found if found else 0)
+          EOF
+          cat out/*.json
+
+      - name: Publish to the badges branch
+        run: |
+          cd out
+          git init -q -b badges
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -q -m "Update coverage badges"
+          git push -f -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" badges
+
   # Single stable status check to require in branch protection.
   ci-passed:
     name: CI passed
