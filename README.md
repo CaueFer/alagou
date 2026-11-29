@@ -1,8 +1,8 @@
 # Alagou
 
 [![CI](https://github.com/CaueFer/alagou/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CaueFer/alagou/actions/workflows/ci.yml)
-[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=CaueFer_alagou&metric=coverage)](https://sonarcloud.io/summary/new_code?id=CaueFer_alagou)
-[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=CaueFer_alagou&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=CaueFer_alagou)
+[![Backend coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/CaueFer/alagou/badges/backend-coverage.json)](https://github.com/CaueFer/alagou/actions/workflows/ci.yml)
+[![Frontend coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/CaueFer/alagou/badges/frontend-coverage.json)](https://github.com/CaueFer/alagou/actions/workflows/ci.yml)
 
 Plataforma de crowdsourcing geoespacial de alagamentos para Joinville, SC. Funciona como um "Waze de alagamentos": o cidadão reporta pontos alagados em tempo real e o mapa mostra o estado das vias por severidade, complementado por dados oficiais de chuva, vazão de rios, maré e Defesa Civil. O app é público e não exige login.
 
@@ -22,7 +22,7 @@ Plataforma de crowdsourcing geoespacial de alagamentos para Joinville, SC. Funci
 | Frontend (`app/`) | React 19, Vite, TailwindCSS v4, react-leaflet, PWA |
 | Backend (`api/`) | Spring Boot 3, Java 21, Spring Security (JWT), RabbitMQ |
 | Dados | PostgreSQL 16 + PostGIS, Flyway |
-| Qualidade | JUnit 5 + JaCoCo, Vitest, ESLint, SonarCloud |
+| Qualidade | JUnit 5 + JaCoCo, Vitest + Testing Library, oxlint |
 
 ## Início rápido
 
@@ -41,7 +41,7 @@ O passo a passo completo, incluindo variáveis de ambiente, está no [Guia do De
 | Backend | `cd api && mvn verify` | 95% de linhas, 90% de branches (JaCoCo, falha o build abaixo disso) |
 | Frontend | `cd app && npm run test:coverage` | 95% (meta do RFC) |
 
-O CI roda os dois projetos a cada pull request e envia a cobertura para o SonarCloud, cujo quality gate bloqueia o merge.
+O CI roda os dois projetos a cada pull request. A cada push na `main`, os badges de cobertura acima são atualizados automaticamente pelo próprio CI.
 
 ## Documentação
 
