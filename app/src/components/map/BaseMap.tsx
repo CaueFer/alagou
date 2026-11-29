@@ -7,6 +7,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import "@maplibre/maplibre-gl-leaflet";
 import { setWorkerUrl } from "maplibre-gl";
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+import { OutsideJoinvilleMask } from "@/components/map/OutsideJoinvilleMask";
 import { DEFAULT_MAP_ZOOM, JOINVILLE_CENTER, MAP_STYLE_LIGHT_URL } from "@/lib/constants";
 import type { AlertLocation } from "@/types/alert";
 
@@ -97,6 +98,7 @@ export function BaseMap({
       ) : (
         <VectorTileLayer key="standard" styleUrl={MAP_STYLE_LIGHT_URL} />
       )}
+      <OutsideJoinvilleMask />
       <ZoomControlTopRight />
       <CompactAttribution isSatellite={isSatellite} />
       {onMapClick && <MapClickHandler onMapClick={onMapClick} />}

@@ -8,6 +8,7 @@ import com.alagou.alert.dto.AlertResponse;
 import com.alagou.clearreport.dao.ClearReportRepository;
 import com.alagou.confirmation.dao.ConfirmationRepository;
 import com.alagou.exception.BusinessRuleException;
+import com.alagou.zone.JoinvilleBoundary;
 import com.alagou.exception.ResourceNotFoundException;
 import com.alagou.push.service.PushDispatchService;
 import org.locationtech.jts.geom.Coordinate;
@@ -39,12 +40,6 @@ public class AlertService {
     private static final int MAX_RESULTS = 200;
     private static final int MAX_PHOTOS = 3;
 
-    // Padded bounding box around Joinville/SC; a report outside this is a client bug or abuse, not a real location.
-    private static final double LAT_MIN = -26.55;
-    private static final double LAT_MAX = -26.05;
-    private static final double LNG_MIN = -49.05;
-    private static final double LNG_MAX = -48.70;
-
     private final AlertRepository repository;
     private final PhotoStorageService photoStorage;
     private final ConfirmationRepository confirmationRepository;
@@ -67,7 +62,7 @@ public class AlertService {
 
     @Transactional
     public AlertResponse create(AlertType type, String username, Severity severity, double lat, double lng, List<MultipartFile> photos) {
-        if (lat < LAT_MIN || lat > LAT_MAX || lng < LNG_MIN || lng > LNG_MAX) {
+        if (!JoinvilleBoundary.contains(lat, lng)) {
             throw new BusinessRuleException("Localização fora da área de cobertura");
         }
         if (photos != null && photos.stream().filter(p -> p != null && !p.isEmpty()).count() > MAX_PHOTOS) {

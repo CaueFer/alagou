@@ -5,6 +5,7 @@ import { LocationStep } from "@/components/new-report/LocationStep";
 import { NameStep } from "@/components/new-report/NameStep";
 import { PhotoStep } from "@/components/new-report/PhotoStep";
 import { SeveritySelector } from "@/components/new-report/SeveritySelector";
+import { isInsideJoinville } from "@/lib/joinvilleBoundary";
 import type { Alert, AlertLocation, NewAlertInput, Severity } from "@/types/alert";
 
 const STEPS = ["location", "name", "photos", "severity"] as const;
@@ -49,7 +50,7 @@ export function NewReportFlow({ open, onOpenChange, onSubmit, onCreated }: NewRe
 
   const step = STEPS[stepIndex];
   const isLastStep = stepIndex === STEPS.length - 1;
-  const canAdvance = step !== "location" || form.location !== null;
+  const canAdvance = step !== "location" || (form.location !== null && isInsideJoinville(form.location));
   const canSubmit = form.severity !== null;
 
   async function handlePrimaryAction() {
@@ -58,7 +59,7 @@ export function NewReportFlow({ open, onOpenChange, onSubmit, onCreated }: NewRe
       return;
     }
 
-    if (!form.location || !form.severity) {
+    if (!form.location || !form.severity || !isInsideJoinville(form.location)) {
       return;
     }
 

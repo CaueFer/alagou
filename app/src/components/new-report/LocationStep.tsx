@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import L from "leaflet";
 import { Marker } from "react-leaflet";
 import { BaseMap } from "@/components/map/BaseMap";
@@ -7,6 +7,7 @@ import { AreaGradientCircle } from "@/components/map/AreaGradientCircle";
 import { createDraggablePinIcon } from "@/components/map/alertIcon";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { JOINVILLE_CENTER } from "@/lib/constants";
+import { isInsideJoinville } from "@/lib/joinvilleBoundary";
 import { getSeverityInfo } from "@/lib/severity";
 import type { AlertLocation, Severity } from "@/types/alert";
 
@@ -21,22 +22,39 @@ const DEFAULT_PREVIEW_SEVERITY: Severity = "MODERATE";
 
 export function LocationStep({ location, severity, onChangeLocation }: LocationStepProps) {
   const { position, loading, error } = useGeolocation(location === null);
+  const [rejectedOutside, setRejectedOutside] = useState(false);
+  const positionInside = position !== null && isInsideJoinville(position);
 
   useEffect(() => {
-    if (position && location === null) {
+    if (position && positionInside && location === null) {
       onChangeLocation(position);
     }
-  }, [position, location, onChangeLocation]);
+  }, [position, positionInside, location, onChangeLocation]);
 
-  const pin = location ?? position;
+  function handleChangeLocation(next: AlertLocation): boolean {
+    if (!isInsideJoinville(next)) {
+      setRejectedOutside(true);
+      return false;
+    }
+    setRejectedOutside(false);
+    onChangeLocation(next);
+    return true;
+  }
+
+  const pin = location ?? (positionInside ? position : null);
+  const outsideMessage =
+    rejectedOutside || (position !== null && !positionInside && location === null)
+      ? "Só é possível reportar alagamentos dentro de Joinville. Escolha um ponto fora da área escurecida do mapa."
+      : null;
   const previewSeverity = getSeverityInfo(severity ?? DEFAULT_PREVIEW_SEVERITY);
 
   return (
     <div className="flex h-full flex-col">
-      <p className="px-4 pb-3 text-sm text-muted-foreground">
-        {loading && "Obtendo sua localização..."}
-        {!loading && error && error}
-        {!loading && !error && "Arraste o marcador para ajustar o ponto exato do alagamento."}
+      <p className={outsideMessage ? "px-4 pb-3 text-sm text-destructive" : "px-4 pb-3 text-sm text-muted-foreground"}>
+        {outsideMessage}
+        {!outsideMessage && loading && "Obtendo sua localização..."}
+        {!outsideMessage && !loading && error && error}
+        {!outsideMessage && !loading && !error && "Arraste o marcador para ajustar o ponto exato do alagamento."}
       </p>
       <div
         className="h-72 w-full overflow-hidden"
@@ -47,7 +65,7 @@ export function LocationStep({ location, severity, onChangeLocation }: LocationS
           center={pin ?? JOINVILLE_CENTER}
           zoom={17}
           className="h-full w-full"
-          onMapClick={onChangeLocation}
+          onMapClick={handleChangeLocation}
         >
           {pin && <RecenterMap location={pin} />}
           {pin && (
@@ -66,7 +84,9 @@ export function LocationStep({ location, severity, onChangeLocation }: LocationS
                 dragend: (event) => {
                   const marker: L.Marker = event.target;
                   const latLng = marker.getLatLng();
-                  onChangeLocation({ lat: latLng.lat, lng: latLng.lng });
+                  if (!handleChangeLocation({ lat: latLng.lat, lng: latLng.lng })) {
+                    marker.setLatLng([pin.lat, pin.lng]);
+                  }
                 },
               }}
             />
