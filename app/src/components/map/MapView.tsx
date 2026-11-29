@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { MapPinPlus } from "lucide-react";
 import { BaseMap } from "@/components/map/BaseMap";
 import { AlertMarker } from "@/components/map/AlertMarker";
 import { AlertAreaCircle } from "@/components/map/AlertAreaCircle";
@@ -94,10 +94,10 @@ export function MapView({
         size="lg"
         onClick={onCreateReport}
         aria-label="Reportar alagamento"
-        className="absolute right-4 z-[500] text-foreground"
+        className="absolute right-4 z-[500] border-transparent bg-severity-severe text-on-severity-severe shadow-xl hover:bg-severity-severe/90"
         style={{ bottom: "var(--bottom-nav-clearance)" }}
       >
-        <Plus className="h-6 w-6" />
+        <MapPinPlus className="h-6 w-6" aria-hidden="true" />
       </FloatingIconButton>
     </div>
   );
