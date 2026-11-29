@@ -47,5 +47,4 @@ O CI roda os dois projetos a cada pull request e envia a cobertura para o SonarC
 
 * [Guia do Desenvolvedor](README.dev.md): sobre o projeto e como rodar localmente
 * [RFC do Projeto](README.RFC.md): visão de produto, engenharia de requisitos, arquitetura e planejamento completo
-* [Deploy](DEPLOY.md): publicação em produção
 * [Especificação por módulo](dev-docs/modulos/index.md) e [por fluxo de UI](dev-docs/fluxos/index.md)
