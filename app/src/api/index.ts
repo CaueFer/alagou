@@ -8,6 +8,13 @@ import { httpPresenceClient } from "@/api/httpPresenceClient";
 import { httpRecentAlertsClient } from "@/api/httpRecentAlertsClient";
 import { httpWeatherClient } from "@/api/httpWeatherClient";
 import { httpZoneClient } from "@/api/httpZoneClient";
+import {
+  withAlertSimulation,
+  withCivilDefenseSimulation,
+  withRecentAlertsSimulation,
+  withWeatherSimulation,
+  withZoneSimulation,
+} from "@/api/simulatedClients";
 import type { AdminClient } from "@/api/adminClient";
 import type { AlertClient } from "@/api/alertClient";
 import type { AuthClient } from "@/api/authClient";
@@ -20,15 +27,16 @@ import type { WeatherClient } from "@/api/weatherClient";
 import type { ZoneClient } from "@/api/zoneClient";
 
 export const adminClient: AdminClient = httpAdminClient;
-export const alertClient: AlertClient = httpAlertClient;
+// Clima, zonas e alertas passam pela simulação de admin, que só age quando ativada no painel.
+export const alertClient: AlertClient = withAlertSimulation(httpAlertClient, httpZoneClient);
 export const authClient: AuthClient = httpAuthClient;
 export const cameraClient: CameraClient = httpCameraClient;
-export const civilDefenseClient: CivilDefenseClient = httpCivilDefenseClient;
+export const civilDefenseClient: CivilDefenseClient = withCivilDefenseSimulation(httpCivilDefenseClient);
 export const pushClient: PushClient = httpPushClient;
 export const presenceClient: PresenceClient = httpPresenceClient;
-export const recentAlertsClient: RecentAlertsClient = httpRecentAlertsClient;
-export const weatherClient: WeatherClient = httpWeatherClient;
-export const zoneClient: ZoneClient = httpZoneClient;
+export const recentAlertsClient: RecentAlertsClient = withRecentAlertsSimulation(httpRecentAlertsClient, httpZoneClient);
+export const weatherClient: WeatherClient = withWeatherSimulation(httpWeatherClient);
+export const zoneClient: ZoneClient = withZoneSimulation(httpZoneClient);
 
 export type { AdminClient } from "@/api/adminClient";
 export type { AlertClient } from "@/api/alertClient";

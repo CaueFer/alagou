@@ -11,10 +11,12 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FloatingBadge } from "@/components/ui/floating-badge";
+import { SegmentedControl, type SegmentedOption } from "@/components/ui/segmented-control";
+import { SimulationPanel } from "@/components/admin/SimulationPanel";
 import { AdminAlertCard } from "@/components/admin/AdminAlertCard";
 import { AdminAlertFilters } from "@/components/admin/AdminAlertFilters";
 import { AlertChartsSection } from "@/components/admin/AlertChartsSection";
@@ -32,10 +34,23 @@ import {
 } from "@/hooks/useAdminData";
 import type { AlertType, Severity } from "@/types/alert";
 
+type AdminTab = "painel" | "simulacao";
+
+const ADMIN_TABS: SegmentedOption<AdminTab>[] = [
+  { value: "painel", label: "Painel" },
+  { value: "simulacao", label: "Simulação" },
+];
+
 export function AdminScreen() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isAdmin = user?.role === "ADMIN";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab: AdminTab = searchParams.get("aba") === "simulacao" ? "simulacao" : "painel";
+
+  const handleTabChange = (tab: AdminTab) => {
+    setSearchParams(tab === "painel" ? {} : { aba: tab }, { replace: true });
+  };
 
   const [activeScope, setActiveScope] = useState<"active" | "all">("active");
   const [type, setType] = useState<AlertType | "all">("all");
@@ -114,7 +129,7 @@ export function AdminScreen() {
           <ArrowLeft className="h-4 w-4" />
           Voltar ao perfil
         </Button>
-        <div className="flex items-center gap-2">
+        <div className={cn("flex items-center gap-2", activeTab !== "painel" && "invisible")}>
           <span className="text-[11px] text-muted-foreground tabular-nums">
             {lastUpdated.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
           </span>
@@ -131,145 +146,155 @@ export function AdminScreen() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-6 px-4 pt-3">
-        <section className="overflow-hidden rounded-2xl border border-white/10 bg-[linear-gradient(135deg,#0b1c30_0%,#111e38_60%,#162744_100%)] p-5 text-white shadow-md">
-          <div className="flex flex-col gap-4">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex flex-col gap-2">
-                <span className="text-xs font-semibold uppercase tracking-[0.08em] text-on-primary-container">Observabilidade</span>
-                <h1 className="text-2xl font-semibold leading-tight">Painel de operação</h1>
-                <p className="max-w-md text-sm text-white/80">
-                  Acompanhe contas, alertas, presença em tempo real e o estado dos jobs automáticos da API.
-                </p>
+      <div className="px-4 pt-3">
+        <SegmentedControl options={ADMIN_TABS} value={activeTab} onValueChange={handleTabChange} className="w-full max-w-sm" />
+      </div>
+
+      {activeTab === "simulacao" ? (
+        <div className="px-4 pt-4">
+          <SimulationPanel />
+        </div>
+      ) : (
+        <div className="flex flex-col gap-6 px-4 pt-3">
+          <section className="overflow-hidden rounded-2xl border border-white/10 bg-[linear-gradient(135deg,#0b1c30_0%,#111e38_60%,#162744_100%)] p-5 text-white shadow-md">
+            <div className="flex flex-col gap-4">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex flex-col gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-[0.08em] text-on-primary-container">Observabilidade</span>
+                  <h1 className="text-2xl font-semibold leading-tight">Painel de operação</h1>
+                  <p className="max-w-md text-sm text-white/80">
+                    Acompanhe contas, alertas, presença em tempo real e o estado dos jobs automáticos da API.
+                  </p>
+                </div>
+                <Badge variant="outline" className="border-white/20 bg-white/10 text-white">
+                  {user?.name ?? user?.email}
+                </Badge>
               </div>
-              <Badge variant="outline" className="border-white/20 bg-white/10 text-white">
-                {user?.name ?? user?.email}
-              </Badge>
-            </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl bg-white/10 p-3 backdrop-blur-sm">
-                <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/70">Usuários abertos agora</div>
-                <div className="mt-1 text-2xl font-semibold tabular-nums">{overview?.activeUsers ?? "..."}</div>
-              </div>
-              <div className="rounded-xl bg-white/10 p-3 backdrop-blur-sm">
-                <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/70">Contas criadas</div>
-                <div className="mt-1 text-2xl font-semibold tabular-nums">{overview?.totalUsers ?? "..."}</div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl bg-white/10 p-3 backdrop-blur-sm">
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/70">Usuários abertos agora</div>
+                  <div className="mt-1 text-2xl font-semibold tabular-nums">{overview?.activeUsers ?? "..."}</div>
+                </div>
+                <div className="rounded-xl bg-white/10 p-3 backdrop-blur-sm">
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/70">Contas criadas</div>
+                  <div className="mt-1 text-2xl font-semibold tabular-nums">{overview?.totalUsers ?? "..."}</div>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        {overviewStatus === "error" ? (
-          <div className="flex items-center justify-between rounded-2xl border border-severity-critical/30 bg-severity-critical-container p-4 text-sm text-severity-critical">
-            <span>Não foi possível carregar os dados de resumo.</span>
-            <Button variant="outline" size="sm" onClick={refetchOverview}>
-              Tentar novamente
-            </Button>
-          </div>
-        ) : null}
-
-        <section className="grid grid-cols-2 gap-3">
-          <StatsCard
-            label="Alertas ativos"
-            value={String(overview?.activeAlerts ?? "...")}
-            description="Marcadores em aberto no mapa."
-            icon={AlertTriangle}
-            tone="amber"
-          />
-          <StatsCard
-            label="Total de alertas"
-            value={String(overview?.totalAlerts ?? "...")}
-            description="Inclui histórico e alertas expirados."
-            icon={Activity}
-            tone="blue"
-          />
-          <StatsCard
-            label="Contas Google"
-            value={String(overview?.googleAccounts ?? "...")}
-            description="Login social habilitado."
-            icon={Globe}
-            tone="blue"
-          />
-          <StatsCard
-            label="Contas por senha"
-            value={String(overview?.passwordAccounts ?? "...")}
-            description="Login local com e-mail e senha."
-            icon={KeyRound}
-            tone="purple"
-          />
-          <StatsCard
-            label="Confirmações"
-            value={String(overview?.totalConfirmations ?? "...")}
-            description="Confirmações acumuladas."
-            icon={CheckCircle2}
-            tone="green"
-          />
-          <StatsCard
-            label="Pista limpa"
-            value={String(overview?.totalClearReports ?? "...")}
-            description="Relatos de via desobstruída."
-            icon={ShieldCheck}
-            tone="green"
-          />
-          <StatsCard
-            label="Alertas expirados"
-            value={String(overview?.expiredAlerts ?? "...")}
-            description="Alertas vencidos no banco."
-            icon={Clock}
-            tone="default"
-          />
-          <StatsCard
-            label="Avisos Defesa Civil"
-            value={String(overview?.totalCivilDefenseNotices ?? "...")}
-            description="Avisos oficiais armazenados."
-            icon={Megaphone}
-            tone="red"
-          />
-        </section>
-
-        <AlertChartsSection
-          timeline={timeline}
-          status={timelineStatus}
-          days={chartDays}
-          onDaysChange={setChartDays}
-          onRetry={refetchTimeline}
-        />
-
-        <ApiStatusSection apiStatus={apiStatus} status={apiStatusState} />
-
-        <SchedulerStatusList schedulers={schedulers} status={schedulerStatus} />
-
-        <AdminAlertFilters
-          activeScope={activeScope}
-          type={type}
-          severity={severity}
-          order={order}
-          onActiveScopeChange={setActiveScope}
-          onTypeChange={setType}
-          onSeverityChange={setSeverity}
-          onOrderChange={setOrder}
-        />
-
-        <section className="flex flex-col gap-3">
-          {alerts.map((alert) => (
-            <AdminAlertCard key={alert.id} alert={alert} />
-          ))}
-          {alertsStatus === "loading" ? (
-            <div className="rounded-2xl border border-border bg-surface-container-lowest p-4 text-sm text-muted-foreground shadow-[0_1px_3px_0_rgba(11,28,48,0.08)]">
-              Carregando alertas...
-            </div>
-          ) : alertsStatus === "error" ? (
-            <div className="rounded-2xl border border-severity-critical/30 bg-severity-critical-container p-4 text-sm text-severity-critical shadow-[0_1px_3px_0_rgba(11,28,48,0.08)]">
-              Não foi possível carregar os alertas administrativos agora.
-            </div>
-          ) : alerts.length === 0 ? (
-            <div className="rounded-2xl border border-border bg-surface-container-lowest p-4 text-sm text-muted-foreground shadow-[0_1px_3px_0_rgba(11,28,48,0.08)]">
-              Nenhum alerta encontrado para os filtros atuais.
+          {overviewStatus === "error" ? (
+            <div className="flex items-center justify-between rounded-2xl border border-severity-critical/30 bg-severity-critical-container p-4 text-sm text-severity-critical">
+              <span>Não foi possível carregar os dados de resumo.</span>
+              <Button variant="outline" size="sm" onClick={refetchOverview}>
+                Tentar novamente
+              </Button>
             </div>
           ) : null}
-        </section>
-      </div>
+
+          <section className="grid grid-cols-2 gap-3">
+            <StatsCard
+              label="Alertas ativos"
+              value={String(overview?.activeAlerts ?? "...")}
+              description="Marcadores em aberto no mapa."
+              icon={AlertTriangle}
+              tone="amber"
+            />
+            <StatsCard
+              label="Total de alertas"
+              value={String(overview?.totalAlerts ?? "...")}
+              description="Inclui histórico e alertas expirados."
+              icon={Activity}
+              tone="blue"
+            />
+            <StatsCard
+              label="Contas Google"
+              value={String(overview?.googleAccounts ?? "...")}
+              description="Login social habilitado."
+              icon={Globe}
+              tone="blue"
+            />
+            <StatsCard
+              label="Contas por senha"
+              value={String(overview?.passwordAccounts ?? "...")}
+              description="Login local com e-mail e senha."
+              icon={KeyRound}
+              tone="purple"
+            />
+            <StatsCard
+              label="Confirmações"
+              value={String(overview?.totalConfirmations ?? "...")}
+              description="Confirmações acumuladas."
+              icon={CheckCircle2}
+              tone="green"
+            />
+            <StatsCard
+              label="Pista limpa"
+              value={String(overview?.totalClearReports ?? "...")}
+              description="Relatos de via desobstruída."
+              icon={ShieldCheck}
+              tone="green"
+            />
+            <StatsCard
+              label="Alertas expirados"
+              value={String(overview?.expiredAlerts ?? "...")}
+              description="Alertas vencidos no banco."
+              icon={Clock}
+              tone="default"
+            />
+            <StatsCard
+              label="Avisos Defesa Civil"
+              value={String(overview?.totalCivilDefenseNotices ?? "...")}
+              description="Avisos oficiais armazenados."
+              icon={Megaphone}
+              tone="red"
+            />
+          </section>
+
+          <AlertChartsSection
+            timeline={timeline}
+            status={timelineStatus}
+            days={chartDays}
+            onDaysChange={setChartDays}
+            onRetry={refetchTimeline}
+          />
+
+          <ApiStatusSection apiStatus={apiStatus} status={apiStatusState} />
+
+          <SchedulerStatusList schedulers={schedulers} status={schedulerStatus} />
+
+          <AdminAlertFilters
+            activeScope={activeScope}
+            type={type}
+            severity={severity}
+            order={order}
+            onActiveScopeChange={setActiveScope}
+            onTypeChange={setType}
+            onSeverityChange={setSeverity}
+            onOrderChange={setOrder}
+          />
+
+          <section className="flex flex-col gap-3">
+            {alerts.map((alert) => (
+              <AdminAlertCard key={alert.id} alert={alert} />
+            ))}
+            {alertsStatus === "loading" ? (
+              <div className="rounded-2xl border border-border bg-surface-container-lowest p-4 text-sm text-muted-foreground shadow-[0_1px_3px_0_rgba(11,28,48,0.08)]">
+                Carregando alertas...
+              </div>
+            ) : alertsStatus === "error" ? (
+              <div className="rounded-2xl border border-severity-critical/30 bg-severity-critical-container p-4 text-sm text-severity-critical shadow-[0_1px_3px_0_rgba(11,28,48,0.08)]">
+                Não foi possível carregar os alertas administrativos agora.
+              </div>
+            ) : alerts.length === 0 ? (
+              <div className="rounded-2xl border border-border bg-surface-container-lowest p-4 text-sm text-muted-foreground shadow-[0_1px_3px_0_rgba(11,28,48,0.08)]">
+                Nenhum alerta encontrado para os filtros atuais.
+              </div>
+            ) : null}
+          </section>
+        </div>
+      )}
     </div>
   );
 }
