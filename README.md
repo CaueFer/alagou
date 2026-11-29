@@ -1,8 +1,8 @@
 # Alagou
 
 [![CI](https://github.com/CaueFer/alagou/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CaueFer/alagou/actions/workflows/ci.yml)
-[![Backend coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/CaueFer/alagou/badges/backend-coverage.json)](https://github.com/CaueFer/alagou/actions/workflows/ci.yml)
-[![Frontend coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/CaueFer/alagou/badges/frontend-coverage.json)](https://github.com/CaueFer/alagou/actions/workflows/ci.yml)
+[![Backend coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/CaueFer/alagou/badges/backend-coverage.json&cacheSeconds=300)](https://github.com/CaueFer/alagou/actions/workflows/ci.yml)
+[![Frontend coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/CaueFer/alagou/badges/frontend-coverage.json&cacheSeconds=300)](https://github.com/CaueFer/alagou/actions/workflows/ci.yml)
 
 Plataforma de crowdsourcing geoespacial de alagamentos para Joinville, SC. Funciona como um "Waze de alagamentos": o cidadão reporta pontos alagados em tempo real e o mapa mostra o estado das vias por severidade, complementado por dados oficiais de chuva, vazão de rios, maré e Defesa Civil. O app é público e não exige login.
 
