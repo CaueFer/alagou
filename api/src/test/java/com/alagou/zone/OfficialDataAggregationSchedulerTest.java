@@ -449,6 +449,234 @@ class OfficialDataAggregationSchedulerTest {
         verify(pushDispatchService, never()).publishClimatic(anyString(), any(), any());
     }
 
+    private Zone shapelessZone(String id) {
+        return new Zone(id, id, null, List.of(), null, false);
+    }
+
+    @Test
+    void zonesWithoutGeometryFallBackToLastKnownRainAndRiver() {
+        Zone emptyRings = new Zone("vazia", "vazia", List.of(List.of()), List.of(), null, false);
+        withZones(shapelessZone("sem-forma"), emptyRings);
+        quietSources();
+
+        Map<String, ZoneData> zones = runAggregation();
+
+        assertThat(zones.get("sem-forma").rain().status()).isEqualTo(RainStatus.UNKNOWN);
+        assertThat(zones.get("sem-forma").river().status()).isEqualTo(RiverStatus.UNKNOWN);
+        verify(zoneService).getLastKnownRainData("sem-forma");
+        verify(zoneService).getLastKnownRiverData("vazia");
+        verify(floodClient, never()).fetchDischarge(anyDouble(), anyDouble());
+    }
+
+    @Test
+    void stationsAreIgnoredWhenNoZoneHasACentroid() {
+        withZones(shapelessZone("sem-forma"));
+        quietSources();
+        doReturn(List.of(reading("Centro", -26.301, -48.841, 1.0, 4.0))).when(cemadenClient).fetchCityReadings();
+
+        assertThat(runAggregation().get("sem-forma").rain().stationNames()).isEmpty();
+    }
+
+    @Test
+    void stationsSkipZonesWithoutCentroidWhenPickingTheNearest() {
+        withZones(shapelessZone("sem-forma"), zone("centro", -26.30, -48.84, false), zone("longe", -27.5, -49.9, false));
+        quietSources();
+        doReturn(List.of(reading("Distante", -26.0, -48.5, 1.0, 4.0))).when(cemadenClient).fetchCityReadings();
+
+        Map<String, ZoneData> zones = runAggregation();
+
+        assertThat(zones.get("centro").rain().stationNames()).containsExactly("Distante");
+        assertThat(zones.get("longe").rain().stationNames()).isEmpty();
+    }
+
+    @Test
+    void worstStationReadingWinsRegardlessOfOrder() {
+        withZones(zone("centro", -26.30, -48.84, false));
+        quietSources();
+        doReturn(List.of(
+                reading("A", -26.301, -48.841, 25.0, 4.0),
+                reading("B", -26.302, -48.842, 5.0, null),
+                reading("C", -26.303, -48.843, null, null)
+        )).when(cemadenClient).fetchCityReadings();
+
+        ZoneData centro = runAggregation().get("centro");
+
+        assertThat(centro.rain().lastHour().measuredMm()).isEqualTo(25.0);
+        assertThat(centro.rain().stationNames()).containsExactly("A", "B");
+    }
+
+    @Test
+    void forecastFailurePropagates() {
+        withZones(zone("centro", -26.30, -48.84, false));
+        quietSources();
+        doThrow(new IllegalStateException("down")).when(rainForecastClient).fetchRain(anyDouble(), anyDouble());
+
+        assertThatThrownBy(() -> scheduler.aggregateOfficialData())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Open-Meteo for zone centro");
+    }
+
+    @Test
+    void floodFailurePropagates() {
+        withZones(zone("centro", -26.30, -48.84, false));
+        quietSources();
+        doThrow(new IllegalStateException("down")).when(floodClient).fetchDischarge(anyDouble(), anyDouble());
+
+        assertThatThrownBy(() -> scheduler.aggregateOfficialData())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Open-Meteo Flood for zone centro");
+    }
+
+    @Test
+    void civilDefenseFailurePropagates() {
+        withZones(zone("centro", -26.30, -48.84, false));
+        quietSources();
+        when(civilDefenseRepository.findByPublishedAtAfterOrderByPublishedAtDesc(any()))
+                .thenThrow(new IllegalStateException("db down"));
+
+        assertThatThrownBy(() -> scheduler.aggregateOfficialData())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Failed to fetch civil defense data");
+    }
+
+    @Test
+    void riverCacheIsReusedWhileFresh() {
+        withZones(zone("centro", -26.30, -48.84, false));
+        quietSources();
+
+        scheduler.aggregateOfficialData();
+        scheduler.aggregateOfficialData();
+
+        verify(floodClient, org.mockito.Mockito.times(1)).fetchDischarge(anyDouble(), anyDouble());
+    }
+
+    @Test
+    void riverRatiosMapToAttentionAndAlertAndNonPositiveDischargeIsUnknown() {
+        rainThresholds.setRiverAttentionRatio(2.0);
+        rainThresholds.setRiverAlertRatio(3.0);
+        withZones(zone("a", -26.30, -48.84, false), zone("b", -26.30, -48.99, false),
+                zone("c", -26.50, -48.84, false), zone("d", -26.50, -48.99, false));
+        quietSources();
+        when(floodClient.fetchDischarge(anyDouble(), anyDouble())).thenReturn(
+                new RiverDischargeReading(1.0, 3.5, Instant.now()),
+                new RiverDischargeReading(1.0, 2.5, Instant.now()),
+                new RiverDischargeReading(1.0, 1.0, Instant.now()),
+                new RiverDischargeReading(0.0, 5.0, Instant.now()));
+
+        Map<String, ZoneData> zones = runAggregation();
+
+        assertThat(zones.get("a").river().status()).isEqualTo(RiverStatus.ALERT);
+        assertThat(zones.get("a").overallStatus()).isEqualTo(OverallStatus.ALERT);
+        assertThat(zones.get("b").river().status()).isEqualTo(RiverStatus.ATTENTION);
+        assertThat(zones.get("b").overallStatus()).isEqualTo(OverallStatus.ATTENTION);
+        assertThat(zones.get("c").river().status()).isEqualTo(RiverStatus.NORMAL);
+        assertThat(zones.get("c").overallStatus()).isEqualTo(OverallStatus.NORMAL);
+        assertThat(zones.get("d").river().status()).isEqualTo(RiverStatus.UNKNOWN);
+    }
+
+    @Test
+    void riverWithCurrentButNoPeakIsUnknown() {
+        withZones(zone("centro", -26.30, -48.84, false));
+        quietSources();
+        when(floodClient.fetchDischarge(anyDouble(), anyDouble()))
+                .thenReturn(new RiverDischargeReading(1.0, null, Instant.now()));
+
+        assertThat(runAggregation().get("centro").river().status()).isEqualTo(RiverStatus.UNKNOWN);
+    }
+
+    @Test
+    void civilDefenseNoticesDriveRiskTitlesAndLastUpdate() {
+        withZones(zone("centro", -26.30, -48.84, false));
+        quietSources();
+        CivilDefenseNotice emergency = notice(CivilDefenseRiskLevel.EMERGENCY);
+        when(civilDefenseRepository.findByPublishedAtAfterOrderByPublishedAtDesc(any()))
+                .thenReturn(List.of(emergency, notice(CivilDefenseRiskLevel.ATTENTION)));
+
+        ZoneData centro = runAggregation().get("centro");
+
+        assertThat(centro.civilDefense().riskLevel()).isEqualTo(CivilDefenseRiskLevel.EMERGENCY);
+        assertThat(centro.civilDefense().recentAlerts()).hasSize(2);
+        assertThat(centro.civilDefense().lastUpdate()).isEqualTo(emergency.getPublishedAt());
+        assertThat(centro.overallStatus()).isEqualTo(OverallStatus.CRITICAL);
+    }
+
+    @Test
+    void civilDefenseAttentionAlone() {
+        withZones(zone("centro", -26.30, -48.84, false));
+        quietSources();
+        when(civilDefenseRepository.findByPublishedAtAfterOrderByPublishedAtDesc(any()))
+                .thenReturn(List.of(notice(CivilDefenseRiskLevel.ATTENTION)));
+
+        assertThat(runAggregation().get("centro").overallStatus()).isEqualTo(OverallStatus.ATTENTION);
+    }
+
+    @Test
+    void incompleteThresholdsLeaveRainUnknown() {
+        rainThresholds.getLastHour().setCritical(null);
+        rainThresholds.getLast24Hours().setAlert(null);
+        withZones(zone("centro", -26.30, -48.84, false));
+        quietSources();
+        doReturn(new ForecastRainReading(50.0, 500.0, Instant.now()))
+                .when(rainForecastClient).fetchRain(anyDouble(), anyDouble());
+
+        assertThat(runAggregation().get("centro").rain().status()).isEqualTo(RainStatus.UNKNOWN);
+    }
+
+    @Test
+    void missingThresholdWindowsLeaveRainUnknown() {
+        rainThresholds.setLastHour(null);
+        rainThresholds.getLast24Hours().setAttention(null);
+        withZones(zone("centro", -26.30, -48.84, false));
+        quietSources();
+        doReturn(new ForecastRainReading(50.0, 500.0, Instant.now()))
+                .when(rainForecastClient).fetchRain(anyDouble(), anyDouble());
+
+        assertThat(runAggregation().get("centro").rain().status()).isEqualTo(RainStatus.UNKNOWN);
+    }
+
+    @Test
+    void doesNotPushWhenStatusWorsensOnlyToAttention() {
+        withZones(zone("centro", -26.30, -48.84, false));
+        quietSources();
+        doReturn(new ForecastRainReading(12.0, 0.0, Instant.now()))
+                .when(rainForecastClient).fetchRain(anyDouble(), anyDouble());
+
+        assertThat(runAggregation().get("centro").overallStatus()).isEqualTo(OverallStatus.ATTENTION);
+        verify(pushDispatchService, never()).publishClimatic(anyString(), any(), any());
+    }
+
+    @Test
+    void emptyTideRefreshKeepsUnknownTideAndPastOnlyExtremesUseTheNearest() {
+        withZones(zone("centro", -26.30, -48.84, true));
+        quietSources();
+        Instant now = Instant.now();
+        when(tideClient.fetchExtremes(anyInt())).thenReturn(List.of(), List.of(
+                new TideExtreme(now.minusSeconds(7200), 1.1, TideType.HIGH),
+                new TideExtreme(now.minusSeconds(3600), 0.4, TideType.LOW)));
+
+        scheduler.refreshTideData();
+        assertThat(runAggregation().get("centro").tide().status()).isEqualTo("UNKNOWN");
+
+        scheduler.refreshTideData();
+        ZoneData centro = runAggregation().get("centro");
+        assertThat(centro.tide().status()).isEqualTo("LOW_TIDE");
+        assertThat(centro.tide().currentHeightMeters()).isEqualTo(0.4);
+    }
+
+    @Test
+    void futureOnlyExtremesUseTheNearest() {
+        withZones(zone("centro", -26.30, -48.84, true));
+        quietSources();
+        Instant now = Instant.now();
+        when(tideClient.fetchExtremes(anyInt())).thenReturn(List.of(
+                new TideExtreme(now.plusSeconds(7200), 1.1, TideType.HIGH),
+                new TideExtreme(now.plusSeconds(3600), 0.4, TideType.LOW)));
+
+        scheduler.refreshTideData();
+
+        assertThat(runAggregation().get("centro").tide().currentHeightMeters()).isEqualTo(0.4);
+    }
+
     private CivilDefenseNotice notice(CivilDefenseRiskLevel riskLevel) {
         return new CivilDefenseNotice(1L, "Aviso", "resumo", "conteudo", "link", null,
                 riskLevel, Instant.now(), Instant.now());
