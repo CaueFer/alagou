@@ -146,7 +146,7 @@ describe("MapView", () => {
     );
 
     expect(fakeMap.flyTo).toHaveBeenCalledWith([-26.4, -48.9], 14);
-    expect(screen.queryByTestId("polygon")).toBeNull();
+    expect(screen.getAllByTestId("polygon")).toHaveLength(1);
     expect(screen.getByText("1 alagamento ativo")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Centralizar na minha localização" }));
     expect(props.onLocateUser).toHaveBeenCalled();

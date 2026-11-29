@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import L from "leaflet";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,6 +6,7 @@ import { LocationStep } from "@/components/new-report/LocationStep";
 import { NewReportFlow } from "@/components/new-report/NewReportFlow";
 import { PhotoStep } from "@/components/new-report/PhotoStep";
 import { userAlert } from "@/test/fixtures";
+import { dragTarget, mapEvents } from "@/test/reactLeafletMock";
 
 vi.mock("react-leaflet", () => import("@/test/reactLeafletMock"));
 vi.mock("maplibre-gl", () => ({ setWorkerUrl: vi.fn() }));
@@ -44,6 +45,37 @@ describe("LocationStep", () => {
     expect(onChangeLocation).toHaveBeenCalledWith({ lat: -26.31, lng: -48.86 });
 
     fireEvent.pointerDown(screen.getByTestId("map").parentElement!);
+  });
+
+  it("rejects points outside Joinville and snaps the pin back", async () => {
+    mapEvents.length = 0;
+    const onChangeLocation = vi.fn();
+    render(<LocationStep location={{ lat: -26.3, lng: -48.85 }} severity="SEVERE" onChangeLocation={onChangeLocation} />);
+
+    act(() => mapEvents[0].click({ latlng: { lat: -23.55, lng: -46.63 } }));
+    expect(screen.getByText(/Só é possível reportar alagamentos dentro de Joinville/)).toBeInTheDocument();
+    expect(onChangeLocation).not.toHaveBeenCalled();
+
+    dragTarget.lat = -23.55;
+    dragTarget.lng = -46.63;
+    await userEvent.click(screen.getByRole("button", { name: "marker-drag" }));
+    expect(dragTarget.setLatLng).toHaveBeenCalledWith([-26.3, -48.85]);
+
+    act(() => mapEvents[0].click({ latlng: { lat: -26.3, lng: -48.84 } }));
+    expect(onChangeLocation).toHaveBeenCalledWith({ lat: -26.3, lng: -48.84 });
+    expect(screen.getByText(/Arraste o marcador/)).toBeInTheDocument();
+    dragTarget.lat = -26.31;
+    dragTarget.lng = -48.86;
+  });
+
+  it("ignores a detected position outside Joinville", () => {
+    geo.value = { position: { lat: -23.55, lng: -46.63 }, loading: false, error: null };
+    const onChangeLocation = vi.fn();
+    render(<LocationStep location={null} severity={null} onChangeLocation={onChangeLocation} />);
+
+    expect(onChangeLocation).not.toHaveBeenCalled();
+    expect(screen.getByText(/Só é possível reportar alagamentos dentro de Joinville/)).toBeInTheDocument();
+    expect(screen.queryByTestId("marker")).toBeNull();
   });
 
   it("shows loading and errors without a pin", () => {

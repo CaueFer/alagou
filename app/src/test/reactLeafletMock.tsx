@@ -10,6 +10,12 @@ export const fakeMap = {
 
 export const mapEvents: Handlers[] = [];
 
+export const dragTarget = {
+  lat: -26.31,
+  lng: -48.86,
+  setLatLng: vi.fn(),
+};
+
 export function MapContainer({ children }: { children?: ReactNode }) {
   return <div data-testid="map">{children}</div>;
 }
@@ -32,7 +38,14 @@ export function Marker({
       </button>
       <button
         type="button"
-        onClick={() => eventHandlers?.dragend?.({ target: { getLatLng: () => ({ lat: -26.31, lng: -48.86 }) } })}
+        onClick={() =>
+          eventHandlers?.dragend?.({
+            target: {
+              getLatLng: () => ({ lat: dragTarget.lat, lng: dragTarget.lng }),
+              setLatLng: dragTarget.setLatLng,
+            },
+          })
+        }
       >
         marker-drag
       </button>
