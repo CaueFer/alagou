@@ -7,13 +7,22 @@ import { AuthForm } from "@/components/auth/AuthForm";
 import { AuthSheet } from "@/components/auth/AuthSheet";
 import { userAlert } from "@/test/fixtures";
 
-const mocks = vi.hoisted(() => ({ navigate: vi.fn(), useAlerts: vi.fn() }));
+const mocks = vi.hoisted(() => ({ navigate: vi.fn(), useAlerts: vi.fn(), googleClientId: "test-client-id" }));
 
 vi.mock("react-router-dom", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react-router-dom")>()),
   useNavigate: () => mocks.navigate,
 }));
 vi.mock("@/hooks/useAlerts", () => ({ useAlerts: mocks.useAlerts }));
+vi.mock("@/lib/constants", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/constants")>();
+  return {
+    ...actual,
+    get GOOGLE_CLIENT_ID() {
+      return mocks.googleClientId;
+    },
+  };
+});
 
 function stubGoogle() {
   const google = { accounts: { id: { initialize: vi.fn(), renderButton: vi.fn() } } };
@@ -23,6 +32,7 @@ function stubGoogle() {
 
 afterEach(() => {
   delete window.google;
+  mocks.googleClientId = "test-client-id";
   vi.clearAllMocks();
 });
 
@@ -95,6 +105,15 @@ describe("AuthForm", () => {
     act(() => callback({ credential: "id-token" }));
     expect(onGoogleCredential).toHaveBeenCalledWith("id-token");
     expect(screen.getByRole("button", { name: "Entrar" })).toBeDisabled();
+  });
+
+  it("hides the Google option when no client id is configured", () => {
+    mocks.googleClientId = "";
+    const google = stubGoogle();
+    render(<AuthForm onLogin={vi.fn()} onRegister={vi.fn()} onGoogleCredential={vi.fn()} pending={false} error={null} />);
+
+    expect(screen.queryByText("ou")).not.toBeInTheDocument();
+    expect(google.renderButton).not.toHaveBeenCalled();
   });
 });
 
