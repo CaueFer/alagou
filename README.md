@@ -39,7 +39,7 @@ O passo a passo completo, incluindo variáveis de ambiente, está no [Guia do De
 | Projeto | Comando | Cobertura mínima |
 |---|---|---|
 | Backend | `cd api && mvn verify` | 95% de linhas, 90% de branches (JaCoCo, falha o build abaixo disso) |
-| Frontend | `cd app && npm run test:coverage` | 95% (meta do RFC) |
+| Frontend | `cd app && npm run test:coverage` | 95% de linhas, funções e branches (Vitest, falha abaixo disso) |
 
 O CI roda os dois projetos a cada pull request. A cada push na `main`, os badges de cobertura acima são atualizados automaticamente pelo próprio CI.
 

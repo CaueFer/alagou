@@ -40,7 +40,7 @@ const cases = [
 describe.each(cases)("%s hook", (_name, hook, call, field) => {
   it("loads, polls and reports errors", async () => {
     call.mockResolvedValueOnce({ value: 1 }).mockRejectedValueOnce(new Error("x"));
-    const { result, unmount } = renderHook(hook);
+    const { result, unmount } = renderHook(hook as () => { status: string } & Record<string, unknown>);
 
     await waitFor(() => expect(result.current.status).toBe("ready"));
     expect((result.current as Record<string, unknown>)[field]).toEqual({ value: 1 });
