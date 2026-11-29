@@ -745,8 +745,8 @@ A escolha tecnológica considera maturidade do ecossistema, alinhamento ao Portf
 
 | Tecnologia | Justificativa |
 |---|---|
-| Vitest + React Testing Library | Testes unitários no frontend (cobertura mínima 25%). |
-| JUnit 5 + Spring Boot Test + Testcontainers | Testes unitários e de integração no backend (cobertura mínima 75%). Testcontainers permite levantar PostgreSQL + PostGIS reais em containers durante os testes. |
+| Vitest + React Testing Library | Testes unitários no frontend (cobertura mínima 95%). |
+| JUnit 5 + Spring Boot Test + Testcontainers | Testes unitários e de integração no backend (cobertura mínima 95%). Testcontainers permite levantar PostgreSQL + PostGIS reais em containers durante os testes. |
 | Playwright | Testes end-to-end opcionais para o fluxo crítico de relato. |
 | ESLint + Prettier (frontend) / Checkstyle + SpotBugs (backend) | Padronização de código e prevenção de erros comuns em cada ecossistema. |
 
@@ -840,7 +840,7 @@ O desenvolvimento do Alagou está organizado em marcos incrementais, alinhados a
 | M3 | Núcleo do MVP - fluxo de relato | Captura obrigatória de foto + GPS (RF04, RF05); seleção de nível (RF06); círculo georreferenciado no mapa (RF07, RN06); upload para object storage (RNF12). | Semanas 6–8 |
 | M4 | Validação coletiva e notificações | Confirmação/contestação (RF08); "Pista Limpa" (RF09); TTL dinâmico (RF10, RN04, RN05); notificações web push em 2 km (RF12). | Semanas 9–10 |
 | M5 | Integrações oficiais e painel admin | Worker de integração (sensores, marés, Defesa Civil - RF11); painel administrativo com mapa de calor (RF13); exportação CSV/PDF (RF14); histórico (RF15, RF16). | Semanas 11–13 |
-| M6 | Qualidade, segurança e observabilidade | Cobertura de testes (back ≥ 75%, front ≥ 25%); hardening OWASP (RNF06); Prometheus/Grafana (RNF16); acessibilidade WCAG 2.1 AA (RNF15). | Semanas 14–15 |
+| M6 | Qualidade, segurança e observabilidade | Cobertura de testes (back ≥ 95%, front ≥ 95%); hardening OWASP (RNF06); Prometheus/Grafana (RNF16); acessibilidade WCAG 2.1 AA (RNF15). | Semanas 14–15 |
 | M7 | Deploy, documentação e apresentação | Deploy em ambiente público (EC2/GCP + Nginx); documentação final; vídeo/demonstração; entrega para a banca. | Semanas 16–17 |
 
 **Metodologia:** desenvolvimento iterativo e incremental, com ciclos curtos (sprints quinzenais) acompanhados por board Kanban no repositório. Cada marco encerra com uma demonstração funcional e revisão de pendências, permitindo replanejar o escopo restante caso necessário.
