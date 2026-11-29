@@ -39,6 +39,7 @@ describe("static lookups", () => {
   });
 
   it("merges tailwind classes", () => {
-    expect(cn("p-2", false && "hidden", "p-4")).toBe("p-4");
+    const hidden = localStorage.length > 99;
+    expect(cn("p-2", hidden && "hidden", "p-4")).toBe("p-4");
   });
 });
