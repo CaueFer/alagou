@@ -21,6 +21,7 @@ vi.mock("react-router-dom", async (importOriginal) => ({
   useNavigate: () => m.navigate,
 }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: m.user }) }));
+vi.mock("@/components/admin/SimulationPanel", () => ({ SimulationPanel: () => <div>Painel de simulação</div> }));
 vi.mock("@/hooks/useAdminData", () => ({
   useAdminOverview: () => m.overview,
   useApiStatus: () => m.apiStatus,
@@ -132,6 +133,28 @@ describe("AdminScreen", () => {
     m.alerts.status = "ready";
     rerender(<AdminScreen />);
     expect(screen.getByText("Nenhum alerta encontrado para os filtros atuais.")).toBeInTheDocument();
+  });
+
+  it("switches between the dashboard and the simulation tab", async () => {
+    renderAdmin();
+
+    expect(screen.queryByText("Painel de simulação")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: "Simulação" }));
+    expect(screen.getByText("Painel de simulação")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 1, name: "Painel de operação" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("radio", { name: "Painel" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Painel de operação" })).toBeInTheDocument();
+  });
+
+  it("opens straight on the simulation tab from the banner link", () => {
+    render(
+      <MemoryRouter initialEntries={["/admin?aba=simulacao"]}>
+        <AdminScreen />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Painel de simulação")).toBeInTheDocument();
   });
 });
 

@@ -7,6 +7,7 @@ import { ScreenHeader } from "@/components/layout/ScreenHeader";
 import { Button } from "@/components/ui/button";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { RISK_LEVEL_ORDER } from "@/lib/riskLevel";
+import { useActiveSimulationLevel } from "@/lib/simulation";
 import { cn } from "@/lib/utils";
 import type { CivilDefenseNotice, RiskLevel } from "@/types/civilDefense";
 
@@ -16,6 +17,7 @@ export function CivilDefenseScreen() {
   const [notices, setNotices] = useState<CivilDefenseNotice[]>([]);
   const [status, setStatus] = useState<CivilDefenseStatus>("loading");
   const [selectedLevels, setSelectedLevels] = useState<Set<RiskLevel>>(() => new Set(RISK_LEVEL_ORDER));
+  const simulationLevel = useActiveSimulationLevel();
 
   const fetchNotices = useCallback(async () => {
     try {
@@ -28,9 +30,10 @@ export function CivilDefenseScreen() {
     }
   }, []);
 
+  // simulationLevel: busca de novo quando a simulação de admin muda.
   useEffect(() => {
     fetchNotices();
-  }, [fetchNotices]);
+  }, [fetchNotices, simulationLevel]);
 
   const counts = useMemo(() => {
     const result: Record<RiskLevel, number> = { EMERGENCY: 0, ALERT: 0, ATTENTION: 0 };

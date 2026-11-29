@@ -98,6 +98,40 @@ body {
   user-select: none;
 }
 
+/* Slider da simulação de clima (painel de admin): do desligado ao alagamento severo. */
+.simulation-range {
+  appearance: none;
+  height: 0.75rem;
+  border-radius: 9999px;
+  background: linear-gradient(to right, #9ca3af 0%, #16a34a 6%, #eab308 35%, #f97316 60%, #ba1a1a 82%, #7f1d1d 100%);
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.simulation-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 3px solid #131b2e;
+  box-shadow: 0 2px 6px rgba(11, 28, 48, 0.35);
+}
+
+.simulation-range::-moz-range-thumb {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 3px solid #131b2e;
+  box-shadow: 0 2px 6px rgba(11, 28, 48, 0.35);
+}
+
+.simulation-range:focus-visible {
+  outline: 2px solid #000000;
+  outline-offset: 4px;
+}
+
 @keyframes alert-pulse {
   0% {
     transform: scale(1);
