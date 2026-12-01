@@ -1,0 +1,12 @@
+apiVersion: 1
+
+# Dashboards versionados no repositório (os .json desta mesma pasta). Edições pela interface não
+# são salvas: altere o JSON e reinicie o Grafana.
+providers:
+  - name: alagou
+    folder: Alagou
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/provisioning/dashboards
