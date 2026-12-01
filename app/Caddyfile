@@ -16,3 +16,13 @@
 		file_server
 	}
 }
+
+sonar.{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy sonarqube:9000
+}
+
+grafana.{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy grafana:3000
+}
