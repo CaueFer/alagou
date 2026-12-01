@@ -44,13 +44,15 @@ describe("RiskLevelFilter", () => {
     render(
       <RiskLevelFilter
         selected={new Set<RiskLevel>(["EMERGENCY"])}
-        counts={{ EMERGENCY: 1, ALERT: 2, ATTENTION: 0 }}
+        counts={{ EMERGENCY: 1, ALERT: 2, ATTENTION: 0, NONE: 3 }}
         onToggle={onToggle}
       />,
     );
 
     await userEvent.click(screen.getByRole("button", { name: /Alerta/ }));
     expect(onToggle).toHaveBeenCalledWith("ALERT");
+    await userEvent.click(screen.getByRole("button", { name: /Informativo/ }));
+    expect(onToggle).toHaveBeenCalledWith("NONE");
     expect(screen.getByRole("button", { name: /Emergência/ })).toHaveAttribute("aria-pressed", "true");
   });
 });

@@ -601,6 +601,21 @@ class OfficialDataAggregationSchedulerTest {
     }
 
     @Test
+    void informativeCivilDefenseNewsIsNotAnAlert() {
+        withZones(zone("centro", -26.30, -48.84, false));
+        quietSources();
+        CivilDefenseNotice attention = notice(CivilDefenseRiskLevel.ATTENTION);
+        when(civilDefenseRepository.findByPublishedAtAfterOrderByPublishedAtDesc(any()))
+                .thenReturn(List.of(notice(CivilDefenseRiskLevel.NONE), attention));
+
+        ZoneData centro = runAggregation().get("centro");
+
+        assertThat(centro.civilDefense().riskLevel()).isEqualTo(CivilDefenseRiskLevel.ATTENTION);
+        assertThat(centro.civilDefense().recentAlerts()).hasSize(1);
+        assertThat(centro.civilDefense().lastUpdate()).isEqualTo(attention.getPublishedAt());
+    }
+
+    @Test
     void civilDefenseAttentionAlone() {
         withZones(zone("centro", -26.30, -48.84, false));
         quietSources();

@@ -7,6 +7,10 @@ import com.alagou.civildefense.dto.CivilDefenseNoticeResponse;
 import com.alagou.officialdata.civildefense.CivilDefenseNewsClient;
 import com.alagou.officialdata.civildefense.CivilDefenseNewsItem;
 import com.alagou.push.service.PushDispatchService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,21 +26,40 @@ public class CivilDefenseNoticeService {
     private static final int SEARCH_LIMIT = 20;
     private static final int MAX_RESULTS = 200;
 
-    private static final List<String> EMERGENCY_KEYWORDS = List.of(
-            "emergencia", "evacuacao", "estado de emergencia", "critico");
-    private static final List<String> ALERT_KEYWORDS = List.of(
-            "alerta", "perigo", "interdicao", "bloqueio");
+    private static final Logger log = LoggerFactory.getLogger(CivilDefenseNoticeService.class);
 
     private final CivilDefenseNoticeRepository repository;
     private final CivilDefenseNewsClient client;
     private final PushDispatchService pushDispatchService;
+    private final CivilDefenseRiskClassifier classifier;
 
     public CivilDefenseNoticeService(CivilDefenseNoticeRepository repository,
                                      CivilDefenseNewsClient client,
-                                     PushDispatchService pushDispatchService) {
+                                     PushDispatchService pushDispatchService,
+                                     CivilDefenseRiskClassifier classifier) {
         this.repository = repository;
         this.client = client;
         this.pushDispatchService = pushDispatchService;
+        this.classifier = classifier;
+    }
+
+    // A ingestão pula avisos já gravados, então uma mudança na regra de classificação só chegaria
+    // aos avisos novos; no boot, os gravados são reclassificados. Sem push: não são avisos novos
+    @EventListener(ApplicationReadyEvent.class)
+    @Transactional
+    public void reclassifyStoredNotices() {
+        int changed = 0;
+        for (CivilDefenseNotice notice : repository.findAll()) {
+            CivilDefenseRiskLevel level = classifier.classify(notice.getTitle());
+            if (level != notice.getRiskLevel()) {
+                notice.setRiskLevel(level);
+                repository.save(notice);
+                changed++;
+            }
+        }
+        if (changed > 0) {
+            log.info("Reclassified risk level of {} civil defense notices", changed);
+        }
     }
 
     public List<CivilDefenseNoticeResponse> listNotices() {
@@ -62,7 +85,7 @@ public class CivilDefenseNoticeService {
                     item.content(),
                     item.link(),
                     item.thumbnailUrl(),
-                    classifyRiskLevel(item.title()),
+                    classifier.classify(item.title()),
                     item.publishedAt(),
                     Instant.now()
             );
@@ -79,18 +102,6 @@ public class CivilDefenseNoticeService {
             notice.setThumbnailUrl(thumbnailUrl);
             repository.save(notice);
         }
-    }
-
-    private CivilDefenseRiskLevel classifyRiskLevel(String title) {
-        String normalized = title.toLowerCase();
-
-        if (EMERGENCY_KEYWORDS.stream().anyMatch(normalized::contains)) {
-            return CivilDefenseRiskLevel.EMERGENCY;
-        }
-        if (ALERT_KEYWORDS.stream().anyMatch(normalized::contains)) {
-            return CivilDefenseRiskLevel.ALERT;
-        }
-        return CivilDefenseRiskLevel.ATTENTION;
     }
 
     private CivilDefenseNoticeResponse toResponse(CivilDefenseNotice notice) {

@@ -8,9 +8,16 @@ interface RiskLevelInfo {
   containerTextClass: string;
 }
 
-export const RISK_LEVEL_ORDER: RiskLevel[] = ["EMERGENCY", "ALERT", "ATTENTION"];
+export const RISK_LEVEL_ORDER: RiskLevel[] = ["EMERGENCY", "ALERT", "ATTENTION", "NONE"];
 
 const RISK_LEVEL_INFO: Record<RiskLevel, RiskLevelInfo> = {
+  NONE: {
+    label: "Informativo",
+    bgClass: "bg-border",
+    textClass: "text-muted-foreground",
+    containerBgClass: "bg-surface-container",
+    containerTextClass: "text-muted-foreground",
+  },
   ATTENTION: {
     label: "Atenção",
     bgClass: "bg-severity-moderate",
