@@ -1,0 +1,262 @@
+{
+  "uid": "alagou-api",
+  "title": "Alagou API",
+  "description": "Logs da API (Spring Boot) no Loki: volume por nível, erros, agendadores e fontes oficiais de dados.",
+  "tags": ["alagou", "loki"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "graphTooltip": 1,
+  "refresh": "1m",
+  "time": { "from": "now-24h", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "level",
+        "label": "Nível",
+        "type": "custom",
+        "query": "ERROR,WARN,INFO,DEBUG",
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".+",
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": []
+      },
+      {
+        "name": "search",
+        "label": "Buscar no log",
+        "type": "textbox",
+        "query": "",
+        "current": { "text": "", "value": "" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "row",
+      "title": "Visão geral",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 }
+    },
+    {
+      "type": "stat",
+      "title": "Linhas de log",
+      "description": "Total de linhas de log da API no período.",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 1 },
+      "targets": [
+        { "refId": "A", "queryType": "instant", "expr": "sum(count_over_time({app=\"alagou-api\"} [$__range]))" }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "graphMode": "none", "textMode": "value" },
+      "fieldConfig": { "defaults": { "unit": "short", "noValue": "0", "color": { "mode": "fixed", "fixedColor": "blue" } }, "overrides": [] }
+    },
+    {
+      "type": "stat",
+      "title": "Erros",
+      "description": "Linhas com nível ERROR no período.",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 1 },
+      "targets": [
+        { "refId": "A", "queryType": "instant", "expr": "sum(count_over_time({app=\"alagou-api\", level=\"ERROR\"} [$__range]))" }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none", "textMode": "value" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 1 }, { "color": "red", "value": 10 } ] }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Avisos",
+      "description": "Linhas com nível WARN no período.",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 1 },
+      "targets": [
+        { "refId": "A", "queryType": "instant", "expr": "sum(count_over_time({app=\"alagou-api\", level=\"WARN\"} [$__range]))" }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none", "textMode": "value" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "yellow", "value": 1 } ] }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Agregações de dados oficiais",
+      "description": "Execuções concluídas do job que atualiza as zonas (chuva, rio, maré, Defesa Civil), a cada 15 minutos.",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 1 },
+      "targets": [
+        { "refId": "A", "queryType": "instant", "expr": "sum(count_over_time({app=\"alagou-api\"} |= \"Official data aggregation completed\" [$__range]))" }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "graphMode": "none", "textMode": "value" },
+      "fieldConfig": { "defaults": { "unit": "short", "noValue": "0", "color": { "mode": "fixed", "fixedColor": "green" } }, "overrides": [] }
+    },
+    {
+      "type": "stat",
+      "title": "Falhas em fontes externas",
+      "description": "Erros ao consultar CEMADEN, Open-Meteo, WorldTides ou o site da Defesa Civil.",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 1 },
+      "targets": [
+        { "refId": "A", "queryType": "instant", "expr": "sum(count_over_time({app=\"alagou-api\", level=\"ERROR\"} |~ \"Failed to (fetch|refresh|ingest)\" [$__range]))" }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none", "textMode": "value" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "0",
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "red", "value": 1 } ] }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Reinícios da API",
+      "description": "Quantas vezes a API subiu no período (deploys e reinícios).",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 1 },
+      "targets": [
+        { "refId": "A", "queryType": "instant", "expr": "sum(count_over_time({app=\"alagou-api\"} |= \"Started Application in\" [$__range]))" }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "graphMode": "none", "textMode": "value" },
+      "fieldConfig": { "defaults": { "unit": "short", "noValue": "0", "color": { "mode": "fixed", "fixedColor": "purple" } }, "overrides": [] }
+    },
+    {
+      "type": "timeseries",
+      "title": "Volume de logs por nível",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 8, "w": 16, "x": 0, "y": 5 },
+      "targets": [
+        { "refId": "A", "queryType": "range", "expr": "sum by (level) (count_over_time({app=\"alagou-api\"} [$__auto]))", "legendFormat": "{{level}}" }
+      ],
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": { "drawStyle": "bars", "fillOpacity": 80, "stacking": { "mode": "normal" }, "lineWidth": 1 }
+        },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "ERROR" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } } ] },
+          { "matcher": { "id": "byName", "options": "WARN" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "yellow" } } ] },
+          { "matcher": { "id": "byName", "options": "INFO" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "blue" } } ] },
+          { "matcher": { "id": "byName", "options": "DEBUG" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "text" } } ] }
+        ]
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Quem mais gera erros e avisos",
+      "description": "Classes (logger) com mais linhas ERROR ou WARN no período.",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 5 },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "instant",
+          "expr": "topk(8, sum by (logger) (count_over_time({app=\"alagou-api\", level=~\"ERROR|WARN\"} | regexp \"spanId=\\\\S* (?P<logger>\\\\S+) - \" [$__range])))",
+          "legendFormat": "{{logger}}"
+        }
+      ],
+      "options": { "orientation": "horizontal", "displayMode": "gradient", "showUnfilled": true, "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": { "defaults": { "unit": "short", "min": 0, "color": { "mode": "continuous-YlRd" } }, "overrides": [] }
+    },
+    {
+      "type": "row",
+      "title": "Agendadores e dados oficiais",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 13 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Execuções dos jobs agendados",
+      "description": "Agregação de dados oficiais (15 min), ingestão de avisos da Defesa Civil (60 min) e maré (diário).",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 14 },
+      "targets": [
+        { "refId": "A", "queryType": "range", "expr": "sum(count_over_time({app=\"alagou-api\"} |= \"Official data aggregation completed\" [$__auto]))", "legendFormat": "Dados oficiais (zonas)" },
+        { "refId": "B", "queryType": "range", "expr": "sum(count_over_time({app=\"alagou-api\"} |= \"Civil defense notice ingestion completed\" [$__auto]))", "legendFormat": "Avisos da Defesa Civil" },
+        { "refId": "C", "queryType": "range", "expr": "sum(count_over_time({app=\"alagou-api\"} |= \"Refreshing tide forecast\" [$__auto]))", "legendFormat": "Maré (WorldTides)" }
+      ],
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "drawStyle": "bars", "fillOpacity": 70, "lineWidth": 1 } }, "overrides": [] }
+    },
+    {
+      "type": "piechart",
+      "title": "Falhas por fonte externa",
+      "description": "De onde vêm os erros ao buscar dados oficiais.",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 14 },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "instant",
+          "expr": "sum by (source) (count_over_time({app=\"alagou-api\", level=\"ERROR\"} |~ \"Failed to (fetch|refresh|ingest)\" | regexp \"(?P<source>CEMADEN|Open-Meteo Flood|Open-Meteo|WorldTides|civil defense)\" [$__range]))",
+          "legendFormat": "{{source}}"
+        }
+      ],
+      "options": { "pieType": "donut", "legend": { "displayMode": "table", "placement": "right", "values": ["value"] }, "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": { "defaults": { "unit": "short", "noValue": "Sem falhas" }, "overrides": [] }
+    },
+    {
+      "type": "stat",
+      "title": "Mapa atualizado na última hora",
+      "description": "Agregações concluídas nos últimos 60 minutos. O job roda a cada 15 minutos, então o normal é 4; abaixo disso o mapa está desatualizado.",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 14 },
+      "targets": [
+        { "refId": "A", "queryType": "instant", "expr": "sum(count_over_time({app=\"alagou-api\"} |= \"Official data aggregation completed\" [1h]))" }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none", "textMode": "value_and_name" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "displayName": "de 4 esperadas",
+          "noValue": "0",
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "red", "value": null }, { "color": "orange", "value": 2 }, { "color": "green", "value": 3 } ] }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "row",
+      "title": "Logs",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 22 }
+    },
+    {
+      "type": "logs",
+      "title": "Erros recentes",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 23 },
+      "targets": [
+        { "refId": "A", "queryType": "range", "expr": "{app=\"alagou-api\", level=\"ERROR\"}" }
+      ],
+      "options": { "showTime": true, "wrapLogMessage": true, "sortOrder": "Descending", "enableLogDetails": true, "dedupStrategy": "none" }
+    },
+    {
+      "type": "logs",
+      "title": "Todos os logs (filtre por nível e busca no topo)",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 14, "w": 24, "x": 0, "y": 33 },
+      "targets": [
+        { "refId": "A", "queryType": "range", "expr": "{app=\"alagou-api\", level=~\"$level\"} |~ \"(?i)$search\"" }
+      ],
+      "options": { "showTime": true, "wrapLogMessage": true, "sortOrder": "Descending", "enableLogDetails": true, "dedupStrategy": "none" }
+    }
+  ]
+}
