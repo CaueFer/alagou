@@ -416,16 +416,19 @@ export function simulateUserAlerts(zones: Zone[], level: number, now: Date = new
   return alerts;
 }
 
-function noticeLevels(level: number): RiskLevel[] {
+// A simulação só gera avisos de risco, nunca notícias informativas
+type SimulatedRiskLevel = Exclude<RiskLevel, "NONE">;
+
+function noticeLevels(level: number): SimulatedRiskLevel[] {
   const clamped = clampLevel(level);
-  const levels: RiskLevel[] = [];
+  const levels: SimulatedRiskLevel[] = [];
   if (clamped >= 45) levels.push("ATTENTION");
   if (clamped >= 65) levels.push("ALERT");
   if (clamped >= 85) levels.push("EMERGENCY");
   return levels;
 }
 
-const NOTICE_TEXT: Record<RiskLevel, { title: string; body: string }> = {
+const NOTICE_TEXT: Record<SimulatedRiskLevel, { title: string; body: string }> = {
   ATTENTION: {
     title: "[Simulação] Defesa Civil alerta para chuva persistente em Joinville",
     body: "Aviso simulado: a chuva deve continuar nas próximas horas. Evite áreas com histórico de alagamento.",

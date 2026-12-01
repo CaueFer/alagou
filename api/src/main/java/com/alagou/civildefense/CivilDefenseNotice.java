@@ -71,6 +71,7 @@ public class CivilDefenseNotice {
     public String getThumbnailUrl() { return thumbnailUrl; }
     public void setThumbnailUrl(String thumbnailUrl) { this.thumbnailUrl = thumbnailUrl; }
     public CivilDefenseRiskLevel getRiskLevel() { return riskLevel; }
+    public void setRiskLevel(CivilDefenseRiskLevel riskLevel) { this.riskLevel = riskLevel; }
     public Instant getPublishedAt() { return publishedAt; }
     public Instant getCreatedAt() { return createdAt; }
 }

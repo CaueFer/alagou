@@ -1,4 +1,5 @@
-export type RiskLevel = "ATTENTION" | "ALERT" | "EMERGENCY";
+// NONE: notícia informativa (obras, prevenção, campanhas), sem relação com um evento de risco
+export type RiskLevel = "NONE" | "ATTENTION" | "ALERT" | "EMERGENCY";
 
 export interface CivilDefenseNotice {
   id: number;

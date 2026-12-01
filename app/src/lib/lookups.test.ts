@@ -16,7 +16,7 @@ describe("static lookups", () => {
   });
 
   it("describes every risk level", () => {
-    expect(RISK_LEVEL_ORDER.map((level) => getRiskLevelInfo(level).label)).toEqual(["Emergência", "Alerta", "Atenção"]);
+    expect(RISK_LEVEL_ORDER.map((level) => getRiskLevelInfo(level).label)).toEqual(["Emergência", "Alerta", "Atenção", "Informativo"]);
   });
 
   it("describes every scheduler status", () => {

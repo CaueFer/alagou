@@ -357,7 +357,10 @@ public class OfficialDataAggregationScheduler {
     private CivilDefenseData fetchCivilDefenseData() {
         try {
             Instant since = Instant.now().minusSeconds(86400);
-            List<CivilDefenseNotice> notices = civilDefenseRepository.findByPublishedAtAfterOrderByPublishedAtDesc(since);
+            // Notícias informativas (risco NONE) não são avisos: não entram no status nem na lista da zona
+            List<CivilDefenseNotice> notices = civilDefenseRepository.findByPublishedAtAfterOrderByPublishedAtDesc(since).stream()
+                    .filter(notice -> notice.getRiskLevel() != CivilDefenseRiskLevel.NONE)
+                    .toList();
 
             List<String> recentAlerts = notices.stream()
                     .map(CivilDefenseNotice::getTitle)

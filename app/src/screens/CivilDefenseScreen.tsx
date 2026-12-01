@@ -36,7 +36,7 @@ export function CivilDefenseScreen() {
   }, [fetchNotices, simulationLevel]);
 
   const counts = useMemo(() => {
-    const result: Record<RiskLevel, number> = { EMERGENCY: 0, ALERT: 0, ATTENTION: 0 };
+    const result: Record<RiskLevel, number> = { EMERGENCY: 0, ALERT: 0, ATTENTION: 0, NONE: 0 };
     for (const notice of notices) {
       result[notice.riskLevel] += 1;
     }
