@@ -1,7 +1,7 @@
 package com.alagou.weather.service;
 
 import com.alagou.officialdata.weather.CurrentWeatherReading;
-import com.alagou.officialdata.weather.OpenMeteoClient;
+import com.alagou.officialdata.openmeteo.OpenMeteoForecastClient;
 import com.alagou.weather.dto.WeatherResponse;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -12,7 +12,7 @@ import java.time.Duration;
 @Service
 public class WeatherService {
 
-    private final OpenMeteoClient client;
+    private final OpenMeteoForecastClient client;
 
     // Current weather does not change within minutes; caching by coarse coordinates caps the fan-out
     // of upstream calls under a request flood.
@@ -21,7 +21,7 @@ public class WeatherService {
             .maximumSize(10_000)
             .build();
 
-    public WeatherService(OpenMeteoClient client) {
+    public WeatherService(OpenMeteoForecastClient client) {
         this.client = client;
     }
 
@@ -31,7 +31,7 @@ public class WeatherService {
     }
 
     private WeatherResponse fetch(double lat, double lng) {
-        CurrentWeatherReading reading = client.fetchCurrent(lat, lng);
+        CurrentWeatherReading reading = client.fetchCurrentWeather(lat, lng);
         return new WeatherResponse(reading.temperature(), reading.condition(), reading.weatherCode(), reading.isDay(), reading.observedAt());
     }
 
