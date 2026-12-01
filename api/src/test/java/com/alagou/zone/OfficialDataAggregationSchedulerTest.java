@@ -7,7 +7,7 @@ import com.alagou.officialdata.rain.CemadenRainClient;
 import com.alagou.officialdata.rain.CemadenRainReading;
 import com.alagou.officialdata.rain.CemadenStation;
 import com.alagou.officialdata.rain.ForecastRainReading;
-import com.alagou.officialdata.rain.OpenMeteoRainClient;
+import com.alagou.officialdata.openmeteo.OpenMeteoForecastClient;
 import com.alagou.officialdata.rain.RainThresholds;
 import com.alagou.officialdata.river.OpenMeteoFloodClient;
 import com.alagou.officialdata.river.RiverDischargeReading;
@@ -54,7 +54,7 @@ class OfficialDataAggregationSchedulerTest {
     private CemadenRainClient cemadenClient;
 
     @Mock
-    private OpenMeteoRainClient rainForecastClient;
+    private OpenMeteoForecastClient rainForecastClient;
 
     @Mock
     private OpenMeteoFloodClient floodClient;

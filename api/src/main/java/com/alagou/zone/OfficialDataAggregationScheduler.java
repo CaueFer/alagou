@@ -6,7 +6,7 @@ import com.alagou.civildefense.dao.CivilDefenseNoticeRepository;
 import com.alagou.officialdata.rain.CemadenRainClient;
 import com.alagou.officialdata.rain.CemadenRainReading;
 import com.alagou.officialdata.rain.ForecastRainReading;
-import com.alagou.officialdata.rain.OpenMeteoRainClient;
+import com.alagou.officialdata.openmeteo.OpenMeteoForecastClient;
 import com.alagou.officialdata.rain.RainThresholds;
 import com.alagou.officialdata.river.OpenMeteoFloodClient;
 import com.alagou.officialdata.river.RiverDischargeReading;
@@ -37,7 +37,7 @@ public class OfficialDataAggregationScheduler {
 
     private final ZoneService zoneService;
     private final CemadenRainClient cemadenClient;
-    private final OpenMeteoRainClient rainForecastClient;
+    private final OpenMeteoForecastClient rainForecastClient;
     private final OpenMeteoFloodClient floodClient;
     private final WorldTidesClient tideClient;
     private final CivilDefenseNoticeRepository civilDefenseRepository;
@@ -52,7 +52,7 @@ public class OfficialDataAggregationScheduler {
     public OfficialDataAggregationScheduler(
             ZoneService zoneService,
             CemadenRainClient cemadenClient,
-            OpenMeteoRainClient rainForecastClient,
+            OpenMeteoForecastClient rainForecastClient,
             OpenMeteoFloodClient floodClient,
             WorldTidesClient tideClient,
             CivilDefenseNoticeRepository civilDefenseRepository,

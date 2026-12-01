@@ -4,7 +4,7 @@ import com.alagou.civildefense.scheduler.CivilDefenseNoticeScheduler;
 import com.alagou.civildefense.service.CivilDefenseNoticeService;
 import com.alagou.officialdata.HttpClientConfig;
 import com.alagou.officialdata.weather.CurrentWeatherReading;
-import com.alagou.officialdata.weather.OpenMeteoClient;
+import com.alagou.officialdata.openmeteo.OpenMeteoForecastClient;
 import com.alagou.weather.dto.WeatherResponse;
 import com.alagou.weather.service.WeatherService;
 import io.micrometer.observation.ObservationRegistry;
@@ -39,9 +39,9 @@ class InfrastructureBeansTest {
 
     @Test
     void weatherServiceCachesByRoundedCoordinates() {
-        OpenMeteoClient client = mock(OpenMeteoClient.class);
+        OpenMeteoForecastClient client = mock(OpenMeteoForecastClient.class);
         Instant observed = Instant.parse("2026-09-20T15:00:00Z");
-        when(client.fetchCurrent(-26.301, -48.849))
+        when(client.fetchCurrentWeather(-26.301, -48.849))
                 .thenReturn(new CurrentWeatherReading(22.0, "Chuva", 61, true, observed));
         WeatherService service = new WeatherService(client);
 
@@ -50,7 +50,7 @@ class InfrastructureBeansTest {
 
         assertThat(first).isEqualTo(second);
         assertThat(first).isEqualTo(new WeatherResponse(22.0, "Chuva", 61, true, observed));
-        verify(client, times(1)).fetchCurrent(-26.301, -48.849);
+        verify(client, times(1)).fetchCurrentWeather(-26.301, -48.849);
     }
 
     @Test
