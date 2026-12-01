@@ -1,0 +1,17 @@
+apiVersion: 1
+
+datasources:
+  - name: Loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    isDefault: true
+    editable: false
+    jsonData:
+      # Transforma o traceId das linhas de log em link para todas as linhas da mesma requisição
+      derivedFields:
+        - name: traceId
+          matcherRegex: "traceId=(\\w+)"
+          url: '{app="alagou-api"} |= "traceId=$${__value.raw}"'
+          datasourceUid: loki
