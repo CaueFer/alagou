@@ -1,6 +1,16 @@
-package com.alagou.zone;
+package com.alagou.zone.controller;
 
 import com.alagou.civildefense.CivilDefenseRiskLevel;
+import com.alagou.zone.OverallStatus;
+import com.alagou.zone.RainStatus;
+import com.alagou.zone.RiverStatus;
+import com.alagou.zone.dto.CivilDefenseData;
+import com.alagou.zone.dto.RainData;
+import com.alagou.zone.dto.RainWindow;
+import com.alagou.zone.dto.RiverData;
+import com.alagou.zone.dto.TideData;
+import com.alagou.zone.dto.ZoneData;
+import com.alagou.zone.service.ZoneService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;

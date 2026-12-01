@@ -1,13 +1,13 @@
-package com.alagou.zone;
+package com.alagou.zone.scheduler;
 
 import com.alagou.civildefense.CivilDefenseNotice;
 import com.alagou.civildefense.CivilDefenseRiskLevel;
 import com.alagou.civildefense.dao.CivilDefenseNoticeRepository;
+import com.alagou.officialdata.openmeteo.OpenMeteoForecastClient;
 import com.alagou.officialdata.rain.CemadenRainClient;
 import com.alagou.officialdata.rain.CemadenRainReading;
 import com.alagou.officialdata.rain.CemadenStation;
 import com.alagou.officialdata.rain.ForecastRainReading;
-import com.alagou.officialdata.openmeteo.OpenMeteoForecastClient;
 import com.alagou.officialdata.rain.RainThresholds;
 import com.alagou.officialdata.river.OpenMeteoFloodClient;
 import com.alagou.officialdata.river.RiverDischargeReading;
@@ -15,6 +15,17 @@ import com.alagou.officialdata.tide.TideExtreme;
 import com.alagou.officialdata.tide.TideType;
 import com.alagou.officialdata.tide.WorldTidesClient;
 import com.alagou.push.service.PushDispatchService;
+import com.alagou.zone.OverallStatus;
+import com.alagou.zone.RainStatus;
+import com.alagou.zone.RiverStatus;
+import com.alagou.zone.Zone;
+import com.alagou.zone.dto.CivilDefenseData;
+import com.alagou.zone.dto.RainData;
+import com.alagou.zone.dto.RainWindow;
+import com.alagou.zone.dto.RiverData;
+import com.alagou.zone.dto.ZoneData;
+import com.alagou.zone.service.ZoneService;
+import com.alagou.zone.service.ZoneStatusClassifier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -83,7 +94,8 @@ class OfficialDataAggregationSchedulerTest {
         rainThresholds.setStationRadiusKm(5.0);
 
         scheduler = new OfficialDataAggregationScheduler(zoneService, cemadenClient, rainForecastClient,
-                floodClient, tideClient, civilDefenseRepository, rainThresholds, pushDispatchService);
+                floodClient, tideClient, civilDefenseRepository, rainThresholds,
+                new ZoneStatusClassifier(rainThresholds), pushDispatchService);
     }
 
     private Zone zone(String id, double lat, double lng, boolean tideAffected) {

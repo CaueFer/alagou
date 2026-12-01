@@ -1,6 +1,17 @@
-package com.alagou.zone;
+package com.alagou.zone.service;
 
 import com.alagou.civildefense.CivilDefenseRiskLevel;
+import com.alagou.zone.GeoPoint;
+import com.alagou.zone.RainStatus;
+import com.alagou.zone.RiverStatus;
+import com.alagou.zone.Zone;
+import com.alagou.zone.ZoneSnapshot;
+import com.alagou.zone.dao.ZoneSnapshotRepository;
+import com.alagou.zone.dto.CivilDefenseData;
+import com.alagou.zone.dto.RainData;
+import com.alagou.zone.dto.RainWindow;
+import com.alagou.zone.dto.RiverData;
+import com.alagou.zone.dto.ZoneData;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

@@ -11,7 +11,7 @@ import com.alagou.push.dao.PushOutboxRepository;
 import com.alagou.push.dto.PushPayload;
 import com.alagou.zone.OverallStatus;
 import com.alagou.zone.Zone;
-import com.alagou.zone.ZoneService;
+import com.alagou.zone.service.ZoneService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
