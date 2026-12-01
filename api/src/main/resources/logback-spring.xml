@@ -3,8 +3,6 @@
     <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
 
     <springProperty name="LOKI_URL" source="LOKI_URL"/>
-    <springProperty name="LOKI_USERNAME" source="LOKI_USERNAME" defaultValue=""/>
-    <springProperty name="LOKI_PASSWORD" source="LOKI_PASSWORD" defaultValue=""/>
 
     <springProfile name="!json-logs">
         <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
@@ -22,10 +20,6 @@
         <appender name="LOKI" class="com.github.loki4j.logback.Loki4jAppender">
             <http>
                 <url>${LOKI_URL}</url>
-                <auth>
-                    <username>${LOKI_USERNAME}</username>
-                    <password>${LOKI_PASSWORD}</password>
-                </auth>
             </http>
             <labels>
                 app = alagou-api
