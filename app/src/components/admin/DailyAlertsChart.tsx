@@ -99,11 +99,11 @@ export function DailyAlertsChart({ timeline, dimmed }: DailyAlertsChartProps) {
                   const topSeverity = [...SEVERITY_ORDER].reverse().find((severity) => point.bySeverity[severity] > 0);
                   const dimmedByHover = activeIndex !== null && activeIndex !== index;
                   return (
-                    <div
+                    // Botão nativo: a barra é clicável e focável (seleciona o dia e abre o tooltip)
+                    <button
+                      type="button"
                       key={point.date}
-                      role="img"
                       aria-label={describePoint(point)}
-                      tabIndex={0}
                       onPointerEnter={() => setActiveIndex(index)}
                       onClick={() => setActiveIndex(index)}
                       onFocus={() => setActiveIndex(index)}
@@ -114,7 +114,7 @@ export function DailyAlertsChart({ timeline, dimmed }: DailyAlertsChartProps) {
                       )}
                     >
                       {point.total > 0 ? (
-                        <div
+                        <span
                           className={cn(
                             "relative flex w-full max-w-6 flex-col-reverse gap-[2px] transition-opacity duration-150",
                             dimmedByHover && "opacity-50",
@@ -128,9 +128,9 @@ export function DailyAlertsChart({ timeline, dimmed }: DailyAlertsChartProps) {
                           ) : null}
                           {SEVERITY_ORDER.map((severity) =>
                             point.bySeverity[severity] > 0 ? (
-                              <div
+                              <span
                                 key={severity}
-                                className={cn("min-h-[2px]", severity === topSeverity && "rounded-t-[4px]")}
+                                className={cn("block min-h-[2px]", severity === topSeverity && "rounded-t-[4px]")}
                                 style={{
                                   flex: `${point.bySeverity[severity]} 1 0%`,
                                   backgroundColor: SEVERITY_FILL[severity],
@@ -138,9 +138,9 @@ export function DailyAlertsChart({ timeline, dimmed }: DailyAlertsChartProps) {
                               />
                             ) : null,
                           )}
-                        </div>
+                        </span>
                       ) : null}
-                    </div>
+                    </button>
                   );
                 })}
               </div>

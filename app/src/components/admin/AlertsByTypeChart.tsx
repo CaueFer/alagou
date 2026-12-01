@@ -24,11 +24,10 @@ export function AlertsByTypeChart({ timeline, dimmed }: AlertsByTypeChartProps) 
         const share = grandTotal > 0 ? Math.round((total / grandTotal) * 100) : 0;
         const Icon = info.icon;
         return (
+          // Linha não interativa: o leitor de tela lê rótulo, total e o texto do tooltip
           <li
             key={type}
-            tabIndex={0}
-            aria-label={`${info.label}: ${pluralizeAlerts(total)}, ${share}% do total`}
-            className="group relative flex items-center gap-3 rounded-lg px-1 py-2 transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none"
+            className="group relative flex items-center gap-3 rounded-lg px-1 py-2 transition-colors hover:bg-muted/60"
           >
             <span className="flex w-28 shrink-0 items-center gap-2 text-sm text-foreground">
               <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -46,7 +45,7 @@ export function AlertsByTypeChart({ timeline, dimmed }: AlertsByTypeChartProps) 
             </div>
             <div
               role="tooltip"
-              className="pointer-events-none absolute right-1 top-0 z-20 -translate-y-full rounded-xl border border-border bg-surface-container-lowest px-3 py-2 text-xs opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+              className="pointer-events-none absolute right-1 top-0 z-20 -translate-y-full rounded-xl border border-border bg-surface-container-lowest px-3 py-2 text-xs opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100"
             >
               <span className="font-semibold text-foreground">{pluralizeAlerts(total)}</span>
               <span className="ml-1.5 text-muted-foreground">{share}% do total</span>
