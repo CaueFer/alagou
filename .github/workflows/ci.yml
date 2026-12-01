@@ -104,7 +104,7 @@ jobs:
       APP_URL: ${{ vars.APP_URL }}
       GRAFANA_URL: ${{ vars.GRAFANA_URL }}
       PROJECT_KEY: ${{ github.event_name == 'pull_request' && format('alagou-pr-{0}', github.event.pull_request.number) || 'alagou' }}
-      PROJECT_NAME: ${{ github.event_name == 'pull_request' && format('Alagou PR #{0}', github.event.pull_request.number) || 'Alagou' }}
+      PROJECT_NAME: "${{ github.event_name == 'pull_request' && format('Alagou PR #{0}', github.event.pull_request.number) || 'Alagou' }}"
     steps:
       # Secrets are not exposed to fork PRs, and the job must not fail for those.
       - name: Report skipped analysis
