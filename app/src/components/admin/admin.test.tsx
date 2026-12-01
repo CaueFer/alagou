@@ -130,7 +130,8 @@ describe("DailyAlertsChart", () => {
       timelinePoint(`2026-09-${String(index + 10).padStart(2, "0")}`, index % 2, index === 4 ? 5 : 0, 0),
     );
     const { container } = render(<DailyAlertsChart timeline={timeline} />);
-    const bars = screen.getAllByRole("button");
+    // Cada barra é um botão rotulado "<data>: <n> alertas. <severidades>."
+    const bars = screen.getAllByRole("button", { name: /^.+: .*alerta.*\.$/ });
     expect(bars).toHaveLength(10);
 
     fireEvent.pointerEnter(bars[4]);
