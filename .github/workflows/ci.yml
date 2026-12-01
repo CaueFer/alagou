@@ -91,40 +91,135 @@ jobs:
           path: app/coverage/lcov.info
           retention-days: 1
 
+  # Self-hosted SonarQube Community on the VPS (see deploy/ on the deploy/vps branch). Community
+  # has no branch analysis, so main goes to project "alagou" and each PR to its own "alagou-pr-<n>".
+  # The job summary lists the quality gate, coverage and the links to everything that is running.
   sonar:
     name: SonarQube analysis
     runs-on: ubuntu-latest
     needs: [backend, frontend]
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+      APP_URL: ${{ vars.APP_URL }}
+      GRAFANA_URL: ${{ vars.GRAFANA_URL }}
+      PROJECT_KEY: ${{ github.event_name == 'pull_request' && format('alagou-pr-{0}', github.event.pull_request.number) || 'alagou' }}
+      PROJECT_NAME: "${{ github.event_name == 'pull_request' && format('Alagou PR #{0}', github.event.pull_request.number) || 'Alagou' }}"
     steps:
       # Secrets are not exposed to fork PRs, and the job must not fail for those.
       - name: Report skipped analysis
-        if: env.SONAR_TOKEN == ''
-        run: echo "::warning title=SonarQube skipped::SONAR_TOKEN is not available to this run."
+        if: env.SONAR_TOKEN == '' || env.SONAR_HOST_URL == ''
+        run: echo "::warning title=SonarQube skipped::SONAR_TOKEN or SONAR_HOST_URL is not available to this run."
 
       - uses: actions/checkout@v4
-        if: env.SONAR_TOKEN != ''
         with:
           fetch-depth: 0
 
       - name: Download backend analysis inputs
-        if: env.SONAR_TOKEN != ''
         uses: actions/download-artifact@v8
         with:
           name: backend-analysis
           path: api/target
 
       - name: Download frontend analysis inputs
-        if: env.SONAR_TOKEN != ''
         uses: actions/download-artifact@v8
         with:
           name: frontend-analysis
           path: app/coverage
 
       - name: Scan and wait for quality gate
-        if: env.SONAR_TOKEN != ''
+        id: scan
+        if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
         uses: SonarSource/sonarqube-scan-action@v8.4.1
+        with:
+          args: >
+            -Dsonar.projectKey=${{ env.PROJECT_KEY }}
+            -Dsonar.projectName="${{ env.PROJECT_NAME }}"
+
+      - name: Summary with links, quality gate and coverage
+        if: always()
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json, os, urllib.request, base64, xml.etree.ElementTree as ET
+
+          env = os.environ
+          host, token, key = env.get("SONAR_HOST_URL", "").rstrip("/"), env.get("SONAR_TOKEN", ""), env["PROJECT_KEY"]
+          app, grafana = env.get("APP_URL", "").rstrip("/"), env.get("GRAFANA_URL", "").rstrip("/")
+
+          def sonar(path):
+              if not host or not token:
+                  return None
+              req = urllib.request.Request(f"{host}{path}")
+              req.add_header("Authorization", "Basic " + base64.b64encode(f"{token}:".encode()).decode())
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as resp:
+                      return json.load(resp)
+              except Exception as error:
+                  print(f"> Could not read {path}: {error}\n")
+                  return None
+
+          def pct(covered, total):
+              return f"{100 * covered / total:.1f}%" if total else "n/a"
+
+          print("## Links\n")
+          print("| What | Link |\n|---|---|")
+          dashboard = f"{host}/dashboard?id={key}" if host else ""
+          rows = [
+              ("SonarQube: this analysis", dashboard),
+              ("SonarQube: issues", f"{host}/project/issues?id={key}&resolved=false" if host else ""),
+              ("SonarQube: coverage", f"{host}/component_measures?id={key}&metric=coverage&view=list" if host else ""),
+              ("SonarQube: main branch", f"{host}/dashboard?id=alagou" if host else ""),
+              ("App (production)", app),
+              ("API health", f"{app}/api/health" if app else ""),
+              ("Grafana (API logs in Loki)", grafana),
+              ("This run", f"{env['GITHUB_SERVER_URL']}/{env['GITHUB_REPOSITORY']}/actions/runs/{env['GITHUB_RUN_ID']}"),
+          ]
+          for name, url in rows:
+              print(f"| {name} | {url or '_not configured_'} |")
+
+          print("\n## Quality gate\n")
+          gate = sonar(f"/api/qualitygates/project_status?projectKey={key}")
+          if gate:
+              status = gate["projectStatus"]["status"]
+              label = {"OK": "✅ Passed", "ERROR": "❌ Failed"}.get(status, status)
+              print(f"**{label}**\n")
+              failed = [c for c in gate["projectStatus"].get("conditions", []) if c["status"] == "ERROR"]
+              for c in failed:
+                  print(f"- `{c['metricKey']}` is {c['actualValue']} (limit {c['comparator']} {c['errorThreshold']})")
+          else:
+              print("_Not analysed in this run._")
+
+          measures = sonar(f"/api/measures/component?component={key}&metricKeys=coverage,bugs,vulnerabilities,code_smells,security_hotspots,duplicated_lines_density,ncloc")
+          if measures:
+              values = {m["metric"]: m.get("value", "n/a") for m in measures["component"]["measures"]}
+              print("\n| Metric | Value |\n|---|---|")
+              for metric, label in (("coverage", "Coverage (Sonar)"), ("bugs", "Bugs"), ("vulnerabilities", "Vulnerabilities"),
+                                    ("security_hotspots", "Security hotspots"), ("code_smells", "Code smells"),
+                                    ("duplicated_lines_density", "Duplicated lines %"), ("ncloc", "Lines of code")):
+                  print(f"| {label} | {values.get(metric, 'n/a')} |")
+
+          print("\n## Test coverage\n")
+          print("| Project | Lines | Branches |\n|---|---|---|")
+          try:
+              counters = {c.get("type"): c for c in ET.parse("api/target/site/jacoco/jacoco.xml").getroot().findall("counter")}
+              line, branch = counters["LINE"], counters["BRANCH"]
+              print(f"| Backend (JaCoCo) | {pct(int(line.get('covered')), int(line.get('covered')) + int(line.get('missed')))} "
+                    f"| {pct(int(branch.get('covered')), int(branch.get('covered')) + int(branch.get('missed')))} |")
+          except Exception as error:
+              print(f"| Backend (JaCoCo) | unavailable: {error} | |")
+          try:
+              totals = {"LF": 0, "LH": 0, "BRF": 0, "BRH": 0}
+              for row in open("app/coverage/lcov.info"):
+                  field, _, value = row.strip().partition(":")
+                  if field in totals:
+                      totals[field] += int(value)
+              print(f"| Frontend (Vitest) | {pct(totals['LH'], totals['LF'])} | {pct(totals['BRH'], totals['BRF'])} |")
+          except Exception as error:
+              print(f"| Frontend (Vitest) | unavailable: {error} | |")
+          EOF
+          if [ -n "$SONAR_HOST_URL" ]; then
+            echo "::notice title=SonarQube::${SONAR_HOST_URL%/}/dashboard?id=${PROJECT_KEY}"
+          fi
 
   # README coverage badges are shields.io endpoint JSON files kept on the orphan `badges` branch,
   # so they update on every push to main with no external service or secret.
