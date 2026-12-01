@@ -93,11 +93,15 @@ jobs:
 
   # Self-hosted SonarQube Community on the VPS (see deploy/ on the deploy/vps branch). Community
   # has no branch analysis, so main goes to project "alagou" and each PR to its own "alagou-pr-<n>".
-  # The job summary lists the quality gate, coverage and the links to everything that is running.
+  # The job summary (and, on PRs, a comment kept up to date) lists the quality gate, coverage and the
+  # links to everything that is running.
   sonar:
     name: SonarQube analysis
     runs-on: ubuntu-latest
     needs: [backend, frontend]
+    permissions:
+      contents: read
+      pull-requests: write
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
@@ -139,7 +143,7 @@ jobs:
       - name: Summary with links, quality gate and coverage
         if: always()
         run: |
-          python3 - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          python3 - <<'EOF' > sonar-report.md
           import json, os, urllib.request, base64, xml.etree.ElementTree as ET
 
           env = os.environ
@@ -217,8 +221,28 @@ jobs:
           except Exception as error:
               print(f"| Frontend (Vitest) | unavailable: {error} | |")
           EOF
+          cat sonar-report.md >> "$GITHUB_STEP_SUMMARY"
           if [ -n "$SONAR_HOST_URL" ]; then
             echo "::notice title=SonarQube::${SONAR_HOST_URL%/}/dashboard?id=${PROJECT_KEY}"
+          fi
+
+      # One comment per PR, edited on every run instead of piling up. Fork PRs get a read-only
+      # token, so a failure here must not fail the job.
+      - name: Comment links on the PR
+        if: always() && github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          marker='<!-- ci-sonar-report -->'
+          { echo "$marker"; echo "# SonarQube e links"; echo; cat sonar-report.md; } > comment.md
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --paginate \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n1)
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -F body=@comment.md > /dev/null
+          else
+            gh pr comment "$PR_NUMBER" --body-file comment.md
           fi
 
   # README coverage badges are shields.io endpoint JSON files kept on the orphan `badges` branch,

@@ -173,12 +173,14 @@ export function AdminAlertCard({ alert }: AdminAlertCardProps) {
           role="dialog"
           aria-modal="true"
           className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
-          onClick={() => setSelectedPhoto(null)}
+          onClick={(e) => {
+            // Fecha só no clique no fundo escuro, não na foto
+            if (e.target === e.currentTarget) {
+              setSelectedPhoto(null);
+            }
+          }}
         >
-          <div
-            className="relative max-h-[85dvh] max-w-lg overflow-hidden rounded-2xl bg-surface-container-lowest shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="relative max-h-[85dvh] max-w-lg overflow-hidden rounded-2xl bg-surface-container-lowest shadow-2xl">
             <button
               type="button"
               onClick={() => setSelectedPhoto(null)}

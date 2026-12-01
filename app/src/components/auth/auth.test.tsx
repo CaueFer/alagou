@@ -146,4 +146,27 @@ describe("GoogleSignInButton script loading", () => {
     expect(google.renderButton).toHaveBeenCalledTimes(1);
     scripts[0].remove();
   });
+
+  it("renders nothing when the script fails and retries on the next mount", async () => {
+    vi.resetModules();
+    vi.stubGlobal("google", undefined);
+    const { GoogleSignInButton } = await import("@/components/auth/GoogleSignInButton");
+    const selector = "script[src='https://accounts.google.com/gsi/client']";
+    const first = render(<GoogleSignInButton onCredential={vi.fn()} />);
+
+    const failed = document.head.querySelector(selector) as HTMLScriptElement;
+    await act(async () => {
+      failed.onerror?.(new Event("error"));
+    });
+
+    expect(document.head.querySelector(selector)).toBeNull();
+    expect(first.container.firstChild).toBeEmptyDOMElement();
+    first.unmount();
+
+    render(<GoogleSignInButton onCredential={vi.fn()} />);
+    const retry = document.head.querySelector(selector);
+    expect(retry).not.toBeNull();
+    retry?.remove();
+    vi.unstubAllGlobals();
+  });
 });

@@ -36,7 +36,17 @@ public class ClientIpResolver {
         return trustedProxies.stream().anyMatch(range -> range.contains(remoteAddr));
     }
 
-    record CidrRange(byte[] network, int prefixBits) {
+    // Classe e não record: um record com byte[] teria equals/hashCode por referência do array,
+    // e a faixa nunca é comparada nem usada como chave, então não precisa de igualdade por conteúdo
+    static final class CidrRange {
+
+        private final byte[] network;
+        private final int prefixBits;
+
+        private CidrRange(byte[] network, int prefixBits) {
+            this.network = network;
+            this.prefixBits = prefixBits;
+        }
 
         static CidrRange parse(String cidr) {
             String address = cidr;

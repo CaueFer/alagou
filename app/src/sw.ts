@@ -82,4 +82,5 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim());
 });
 
-self.skipWaiting();
+// skipWaiting só ativa a nova versão do SW antes; se falhar, ela ativa no próximo carregamento
+void self.skipWaiting();

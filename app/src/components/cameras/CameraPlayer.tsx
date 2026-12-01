@@ -59,7 +59,8 @@ export function CameraPlayer({
     if (!autoLandscape || !camera) {
       return;
     }
-    lockLandscape();
+    // lockLandscape trata a própria rejeição (navegadores sem suporte a orientation.lock)
+    void lockLandscape();
     return () => unlockOrientation();
   }, [autoLandscape, camera]);
 
