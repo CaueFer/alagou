@@ -1,4 +1,7 @@
-package com.alagou.zone;
+package com.alagou.zone.controller;
+
+import com.alagou.zone.dto.ZoneData;
+import com.alagou.zone.service.ZoneService;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

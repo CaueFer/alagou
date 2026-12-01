@@ -1,4 +1,6 @@
-package com.alagou.zone;
+package com.alagou.zone.dto;
+
+import com.alagou.zone.RainStatus;
 
 import java.time.Instant;
 import java.util.List;

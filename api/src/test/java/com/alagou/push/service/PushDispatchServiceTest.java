@@ -18,7 +18,7 @@ import com.alagou.push.PushOutbox;
 import com.alagou.push.config.PushProperties;
 import com.alagou.push.dao.PushOutboxRepository;
 import com.alagou.zone.OverallStatus;
-import com.alagou.zone.ZoneService;
+import com.alagou.zone.service.ZoneService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;

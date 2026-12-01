@@ -1,4 +1,4 @@
-package com.alagou.zone;
+package com.alagou.zone.dto;
 
 public record RainWindow(
         Double measuredMm,

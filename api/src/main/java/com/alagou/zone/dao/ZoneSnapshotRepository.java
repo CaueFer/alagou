@@ -1,4 +1,6 @@
-package com.alagou.zone;
+package com.alagou.zone.dao;
+
+import com.alagou.zone.ZoneSnapshot;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
