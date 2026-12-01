@@ -6,7 +6,7 @@ export function getDeviceUsername(): string {
   if (stored) {
     return stored;
   }
-  const generated = `Anônimo-${Math.random().toString(16).slice(2, 6)}`;
+  const generated = `Anônimo-${crypto.randomUUID().slice(0, 4)}`;
   localStorage.setItem(DEVICE_USERNAME_STORAGE_KEY, generated);
   return generated;
 }

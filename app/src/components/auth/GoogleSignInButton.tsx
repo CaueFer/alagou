@@ -37,7 +37,13 @@ function loadGoogleIdentityScript(): Promise<void> {
       script.async = true;
       script.defer = true;
       script.onload = () => resolve();
-      script.onerror = () => reject(new Error("Não foi possível carregar o script do Google."));
+      // Sem limpar o cache, uma falha de rede deixaria a promise rejeitada para sempre e o botão
+      // não tentaria carregar de novo até recarregar a página
+      script.onerror = () => {
+        scriptLoadPromise = null;
+        script.remove();
+        reject(new Error("Não foi possível carregar o script do Google."));
+      };
       document.head.appendChild(script);
     });
   }
@@ -74,6 +80,8 @@ export function GoogleSignInButton({ onCredential, disabled }: GoogleSignInButto
         logo_alignment: "left",
         locale: "pt-BR",
       });
+    }).catch(() => {
+      // Sem o script do Google o botão simplesmente não aparece; login por e-mail continua disponível
     });
 
     return () => {
