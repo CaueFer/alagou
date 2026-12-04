@@ -1,0 +1,47 @@
+- generic [ref=e4]:
+  - generic [ref=e5]:
+    - generic [ref=e7]:
+      - generic [ref=e8]:
+        - generic [ref=e10]:
+          - generic:
+            - region "Map"
+        - generic:
+          - generic [ref=e11]:
+            - button "Zoom in" [ref=e12] [cursor=pointer]: +
+            - button "Zoom out" [ref=e13] [cursor=pointer]: −
+          - generic [ref=e14]:
+            - text: ©
+            - link "OSM" [ref=e15] [cursor=pointer]:
+              - /url: https://www.openstreetmap.org/copyright
+            - text: ", ©"
+            - link "OpenMapTiles" [ref=e16] [cursor=pointer]:
+              - /url: https://www.openmaptiles.org/
+            - text: ","
+            - link "OpenFreeMap" [ref=e17] [cursor=pointer]:
+              - /url: https://openfreemap.org
+      - generic: Nenhum alagamento ativo
+      - status "Clima indisponível" [ref=e18]:
+        - generic [ref=e24]: "--°"
+      - button "Zonas de risco e legenda" [ref=e26]
+      - button "Centralizar na minha localização" [disabled] [ref=e31]
+      - button "Reportar alagamento" [ref=e34]
+    - navigation [ref=e38]:
+      - generic [ref=e39]:
+        - link "Mapa" [ref=e41] [cursor=pointer]:
+          - /url: /
+        - link "Câmeras" [ref=e45] [cursor=pointer]:
+          - /url: /cameras
+        - link "Civil" [ref=e50] [cursor=pointer]:
+          - /url: /defesa-civil
+        - link "Alertas" [ref=e55] [cursor=pointer]:
+          - /url: /alertas
+        - link "Perfil" [ref=e60] [cursor=pointer]:
+          - /url: /perfil
+  - region "Notifications alt+T":
+    - list:
+      - listitem [ref=e65]:
+        - generic [ref=e69]: Falha ao carregar zonas de risco.
+      - listitem [ref=e71]:
+        - generic [ref=e75]: Falha ao atualizar alertas. Exibindo dados salvos.
+      - listitem [ref=e77]:
+        - generic [ref=e81]: Falha ao carregar cameras.

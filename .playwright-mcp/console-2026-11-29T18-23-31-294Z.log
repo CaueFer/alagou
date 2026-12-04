@@ -1,0 +1,8 @@
+[     431ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8080/api/alerts?expired=false&order=recent:1
+[     432ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8080/api/zones:1
+[     432ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8080/api/presence/heartbeat:1
+[     432ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8080/api/cameras:1
+[     979ms] [WARNING] layers[highway-shield-non-us].filter[1]: Expected value to be of type number, but found null instead. Falling back to false. @ http://localhost:4789/assets/maplibre-gl-worker-B71oqUJw.js:5
+[     981ms] [WARNING] layers[highway-shield-us-interstate].filter[1]: Expected value to be of type number, but found null instead. Falling back to false. @ http://localhost:4789/assets/maplibre-gl-worker-B71oqUJw.js:5
+[     981ms] [WARNING] layers[road_shield_us].filter[1]: Expected value to be of type number, but found null instead. Falling back to false. @ http://localhost:4789/assets/maplibre-gl-worker-B71oqUJw.js:5
+[    3715ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://localhost:8080/api/weather?lat=-26.2925&lng=-48.8658:1
